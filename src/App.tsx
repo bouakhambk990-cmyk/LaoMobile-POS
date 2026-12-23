@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import {
   BarChart3,
+  CheckCircle2,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Sun,
+  X,
 } from 'lucide-react';
 import type {
   ActiveTab,
@@ -40,8 +42,8 @@ import type {
 import {
   auth,
   db,
+  getFriendlyFirestoreError,
   googleProvider,
-  handleFirestoreError,
   OperationType,
 } from './lib/firebase';
 import { seedDemoShopData } from './lib/seed';
@@ -53,10 +55,12 @@ import { ReportsView } from './components/ReportsView';
 import { LockScreenModal } from './components/LockScreenModal';
 import { OwnerPinModal } from './components/OwnerPinModal';
 import { SettingsModal } from './components/SettingsModal';
+import { DataResetModal } from './components/DataResetModal';
 import { PrintablePdfReport } from './components/PrintablePdfReport';
 import { WarrantyCardModal, type WarrantyCardData } from './components/WarrantyCardModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import type { ResetScope, ResetSummary } from './lib/dataReset';
 
 const DEFAULT_SETTINGS: ShopSettings = {
   ownerId: '',
@@ -99,6 +103,10 @@ function MainApp() {
   const [isOwnerMode, setIsOwnerMode] = useState(false);
   const [ownerPinModalOpen, setOwnerPinModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetPinOpen, setResetPinOpen] = useState(false);
+  const [dataResetOpen, setDataResetOpen] = useState(false);
+  const [resetBanner, setResetBanner] = useState<string | null>(null);
+  const [systemError, setSystemError] = useState<string | null>(null);
   const [preselectedRestockId, setPreselectedRestockId] = useState<string | null>(null);
   const [warrantyCardData, setWarrantyCardData] = useState<WarrantyCardData | null>(null);
   const [printWarrantyCard, setPrintWarrantyCard] = useState<WarrantyCardData | null>(null);
@@ -169,11 +177,13 @@ function MainApp() {
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           }).catch((err) =>
-            handleFirestoreError(err, OperationType.CREATE, `shop_settings/${uid}`)
+            setSystemError(getFriendlyFirestoreError(err, OperationType.CREATE, `shop_settings/${uid}`))
           );
         }
       },
-      (error) => handleFirestoreError(error, OperationType.GET, `shop_settings/${uid}`)
+      (error) => {
+        setSystemError(getFriendlyFirestoreError(error, OperationType.GET, `shop_settings/${uid}`));
+      }
     );
 
     // 2. Products listener (scoped & bounded; sorted client-side to avoid composite index requirements)
@@ -198,7 +208,10 @@ function MainApp() {
         setProducts(list);
         setDataLoading(false);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, 'products')
+      (error) => {
+        setSystemError(getFriendlyFirestoreError(error, OperationType.LIST, 'products'));
+        setDataLoading(false);
+      }
     );
 
     // 3. IMEI units listener (scoped & bounded)
@@ -222,7 +235,9 @@ function MainApp() {
           });
         setImeiUnits(list);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, 'imei_units')
+      (error) => {
+        setSystemError(getFriendlyFirestoreError(error, OperationType.LIST, 'imei_units'));
+      }
     );
 
     // 4. Financial Transactions listener (scoped & bounded)
@@ -246,7 +261,9 @@ function MainApp() {
           });
         setTransactions(list);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, 'transactions')
+      (error) => {
+        setSystemError(getFriendlyFirestoreError(error, OperationType.LIST, 'transactions'));
+      }
     );
 
     // 5. Stock Audit Logs listener (scoped & bounded)
@@ -270,7 +287,9 @@ function MainApp() {
           });
         setAuditLogs(list);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, 'stock_audit_logs')
+      (error) => {
+        setSystemError(getFriendlyFirestoreError(error, OperationType.LIST, 'stock_audit_logs'));
+      }
     );
 
     // 6. Stocktake Sessions listener (scoped & bounded)
@@ -294,7 +313,9 @@ function MainApp() {
           });
         setStocktakeSessions(list);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, 'stocktake_sessions')
+      (error) => {
+        setSystemError(getFriendlyFirestoreError(error, OperationType.LIST, 'stocktake_sessions'));
+      }
     );
 
     return () => {
@@ -358,8 +379,13 @@ function MainApp() {
   const handleSeedDemo = async () => {
     if (!uid || isSeeding) return;
     setIsSeeding(true);
+    setSystemError(null);
     try {
       await seedDemoShopData(uid);
+    } catch (err) {
+      setSystemError(
+        err instanceof Error ? err.message : 'ບໍ່ສາມາດເພີ່ມຂໍ້ມູນຕົວຢ່າງໄດ້ ກະລຸນາລອງໃໝ່'
+      );
     } finally {
       setIsSeeding(false);
     }
@@ -696,6 +722,41 @@ function MainApp() {
 
         {/* Viewport Content */}
         <main className="flex-1 px-3 sm:px-4 lg:px-8 pt-4 lg:pt-8 pb-mobile-nav lg:pb-10 max-w-[1440px] w-full mx-auto min-w-0">
+          {systemError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-2xl border border-red-200 dark:border-red-900/80 bg-red-50 dark:bg-red-950/50 px-4 py-3 flex items-start justify-between gap-3 text-red-900 dark:text-red-100 shadow-sm"
+            >
+              <p className="text-sm font-medium leading-relaxed break-words">{systemError}</p>
+              <button
+                type="button"
+                onClick={() => setSystemError(null)}
+                className="min-h-[36px] min-w-[36px] -my-1 -mr-1 rounded-xl flex items-center justify-center text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 shrink-0 cursor-pointer"
+                aria-label="ປິດຂໍ້ຄວາມຜິດພາດ"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          {resetBanner && (
+            <div
+              role="status"
+              className="mb-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-3 flex items-start justify-between gap-3 text-emerald-900 dark:text-emerald-100 shadow-sm"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <p className="text-sm font-medium leading-relaxed break-words">{resetBanner}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetBanner(null)}
+                className="min-h-[36px] min-w-[36px] -my-1 -mr-1 rounded-xl flex items-center justify-center text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 shrink-0 cursor-pointer"
+                aria-label="ປິດຂໍ້ຄວາມແຈ້ງເຕືອນ"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
           {dataLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {[1, 2, 3].map((n) => (
@@ -742,11 +803,12 @@ function MainApp() {
                   uid={user.uid}
                   products={products}
                   imeiUnits={imeiUnits}
+                  transactions={transactions}
                   auditLogs={auditLogs}
                   stocktakeSessions={stocktakeSessions}
                   settings={settings}
                   isOwnerMode={isOwnerMode}
-                  onRequestOwnerPin={() => requestOwnerPin()}
+                  onRequestOwnerPin={(cb) => requestOwnerPin(cb)}
                   onOpenWarrantyCard={(data) => setWarrantyCardData(data)}
                   onSeedDemo={handleSeedDemo}
                   isSeeding={isSeeding}
@@ -850,9 +912,63 @@ function MainApp() {
         uid={user.uid}
         settings={settings}
         onClose={() => setSettingsOpen(false)}
+        onOpenDataReset={() => {
+          setSettingsOpen(false);
+          setResetPinOpen(true);
+        }}
         onLockNow={() => {
           setIsLocked(true);
           setIsOwnerMode(false);
+        }}
+      />
+
+      {/* Dedicated Owner PIN Verification for Destructive Data Reset */}
+      <OwnerPinModal
+        key={resetPinOpen ? 'reset-pin-open' : 'reset-pin-closed'}
+        isOpen={resetPinOpen}
+        correctPin={settings.pinCode}
+        hapticEnabled={settings.hapticEnabled}
+        soundEnabled={settings.soundEnabled}
+        title="ຢືນຢັນ PIN ເຈົ້າຂອງກ່ອນລ້າງຂໍ້ມູນ"
+        subtitle="ປ້ອນລະຫັດ PIN ເຈົ້າຂອງຮ້ານເພື່ອເປີດໜ້າລ້າງຍອດຂາຍ ແລະ ປະຫວັດການເຄື່ອນໄຫວ"
+        onSuccess={() => {
+          setIsOwnerMode(true);
+          setResetPinOpen(false);
+          setDataResetOpen(true);
+        }}
+        onClose={() => setResetPinOpen(false)}
+      />
+
+      {/* Sales & Movement History Data Reset Modal */}
+      <DataResetModal
+        key={dataResetOpen ? 'data-reset-open' : 'data-reset-closed'}
+        isOpen={dataResetOpen}
+        uid={user.uid}
+        shopName={settings.shopName}
+        products={products}
+        imeiUnits={imeiUnits}
+        transactions={transactions}
+        auditLogs={auditLogs}
+        stocktakeSessions={stocktakeSessions}
+        onClose={() => setDataResetOpen(false)}
+        onResetComplete={(scope: ResetScope, summary: ResetSummary) => {
+          setDataResetOpen(false);
+          setActiveTab('dashboard');
+          const parts: string[] = [];
+          if (summary.deletedTransactions > 0) parts.push(`ບິນ ${summary.deletedTransactions}`);
+          if (summary.deletedAuditLogs > 0) parts.push(`ປະຫວັດ ${summary.deletedAuditLogs}`);
+          if (summary.deletedStocktakeSessions > 0) parts.push(`ກວດນັບ ${summary.deletedStocktakeSessions}`);
+          if (summary.resetImeiUnits > 0) parts.push(`ຣີເຊັດ IMEI ${summary.resetImeiUnits}`);
+          if (summary.deletedImeiUnits > 0) parts.push(`ລຶບ IMEI ${summary.deletedImeiUnits}`);
+          if (summary.deletedProducts > 0) parts.push(`ລຶບລຸ້ນ ${summary.deletedProducts}`);
+          const detail = parts.length > 0 ? ` (${parts.join(' · ')})` : '';
+          if (scope === 'demo_only') {
+            setResetBanner(`ລ້າງຂໍ້ມູນທົດສອບສຳເລັດ${detail} — ກັບມາໜ້າຫຼັກເພື່ອກວດສອບຍອດຄົງເຫຼືອແລ້ວ.`);
+          } else if (scope === 'all_data') {
+            setResetBanner(`ລ້າງຂໍ້ມູນຮ້ານທັງໝົດສຳເລັດ${detail} — ຍອດຂາຍ, ຕົ້ນທຶນ ແລະ ກຳໄລກັບເປັນ 0 ₭ ແລ້ວ.`);
+          } else {
+            setResetBanner(`ລ້າງຍອດຂາຍ ແລະ ປະຫວັດການເຄື່ອນໄຫວສຳເລັດ${detail} — ຍອດຂາຍ, ຕົ້ນທຶນ ແລະ ກຳໄລກັບເປັນ 0 ₭ ແລ້ວ.`);
+          }
         }}
       />
 

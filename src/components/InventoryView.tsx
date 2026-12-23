@@ -6,11 +6,13 @@ import {
   getDocs,
   query,
   serverTimestamp,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
 import {
   AlertTriangle,
+  Archive,
   Barcode,
   BellRing,
   Camera,
@@ -25,6 +27,7 @@ import {
   PackagePlus,
   Plus,
   Repeat,
+  RotateCcw,
   ScanBarcode,
   Search,
   ShieldCheck,
@@ -44,11 +47,12 @@ import type {
   ShopSettings,
   StockAuditLog,
   StocktakeSession,
+  TransactionRecord,
 } from '../types';
 import { DEFAULT_EXCHANGE_RATES, VALIDATION_CONSTRAINTS } from '../types';
 import {
   db,
-  handleFirestoreError,
+  getFriendlyFirestoreError,
   makeDeterministicImeiId,
   makeSafeId,
   OperationType,
@@ -72,16 +76,21 @@ import { StockAdjustmentModal } from './StockAdjustmentModal';
 import { TradeInModal } from './TradeInModal';
 import { StocktakeView } from './StocktakeView';
 import type { WarrantyCardData } from './WarrantyCardModal';
+import {
+  ProductArchiveDeleteModal,
+  type ProductDependencyStats,
+} from './ProductArchiveDeleteModal';
 
 interface InventoryViewProps {
   uid: string;
   products: Product[];
   imeiUnits: ImeiUnit[];
+  transactions: TransactionRecord[];
   auditLogs: StockAuditLog[];
   stocktakeSessions: StocktakeSession[];
   settings: ShopSettings;
   isOwnerMode: boolean;
-  onRequestOwnerPin: () => void;
+  onRequestOwnerPin: (afterUnlock?: () => void) => void;
   onOpenWarrantyCard: (data: WarrantyCardData) => void;
   onSeedDemo: () => Promise<void>;
   isSeeding: boolean;
@@ -93,6 +102,7 @@ export function InventoryView({
   uid,
   products,
   imeiUnits,
+  transactions,
   auditLogs,
   stocktakeSessions,
   settings,
@@ -106,7 +116,14 @@ export function InventoryView({
 }: InventoryViewProps) {
   const [subView, setSubView] = useState<'catalog' | 'stocktake' | 'audit'>('catalog');
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'in_stock' | 'low' | 'out'>('all');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'in_stock' | 'low' | 'out' | 'discontinued'
+  >('all');
+  const [archiveTargetProduct, setArchiveTargetProduct] = useState<Product | null>(null);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [actionNotice, setActionNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
 
   // Audit Log filters
   const [auditSearch, setAuditSearch] = useState('');
@@ -195,12 +212,17 @@ export function InventoryView({
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
-      const isOut = p.stockCount === 0;
-      const isLow = p.stockCount > 0 && p.stockCount <= p.lowStockThreshold;
-
-      if (statusFilter === 'in_stock' && (isOut || isLow)) return false;
-      if (statusFilter === 'low' && !isLow) return false;
-      if (statusFilter === 'out' && !isOut) return false;
+      const discontinued = Boolean(p.isDiscontinued);
+      if (statusFilter === 'discontinued') {
+        if (!discontinued) return false;
+      } else {
+        if (discontinued) return false;
+        const isOut = p.stockCount === 0;
+        const isLow = p.stockCount > 0 && p.stockCount <= p.lowStockThreshold;
+        if (statusFilter === 'in_stock' && (isOut || isLow)) return false;
+        if (statusFilter === 'low' && !isLow) return false;
+        if (statusFilter === 'out' && !isOut) return false;
+      }
 
       if (!q) return true;
       const matchesMeta =
@@ -419,8 +441,9 @@ export function InventoryView({
         }
       }
     } catch (error) {
+      setFormError(getFriendlyFirestoreError(error, OperationType.LIST, 'imei_units'));
       setIsSaving(false);
-      handleFirestoreError(error, OperationType.LIST, 'imei_units');
+      return;
     }
 
     let targetProductId = selectedProductId;
@@ -584,7 +607,7 @@ export function InventoryView({
       setRestockModalOpen(false);
       setCapturedImeis([]);
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `products/${targetProductId}`);
+      setFormError(getFriendlyFirestoreError(error, OperationType.WRITE, `products/${targetProductId}`));
     } finally {
       setIsSaving(false);
     }
@@ -632,7 +655,7 @@ export function InventoryView({
       });
       setReorderProduct(null);
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `products/${reorderProduct.id}`);
+      showActionNotice('err', getFriendlyFirestoreError(error, OperationType.UPDATE, `products/${reorderProduct.id}`));
     } finally {
       setSavingReorder(false);
     }
@@ -671,24 +694,129 @@ export function InventoryView({
     try {
       await batch.commit();
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `imei_units/${unit.id}`);
+      showActionNotice('err', getFriendlyFirestoreError(error, OperationType.DELETE, `imei_units/${unit.id}`));
     }
   };
 
-  const handleDeleteEmptyProduct = async (product: Product) => {
-    if (product.stockCount > 0) return;
+  const showActionNotice = (type: 'ok' | 'err', text: string) => {
+    setActionNotice({ type, text });
+    window.setTimeout(() => {
+      setActionNotice((prev) => (prev?.text === text ? null : prev));
+    }, 3200);
+  };
+
+  const getProductDependencyStats = (product: Product): ProductDependencyStats => {
+    const units = unitsByProduct.get(product.id) || [];
+    const inStockCount = units.filter((u) => u.status === 'in_stock').length;
+    const reservedCount = units.filter((u) => u.status === 'reserved').length;
+    const claimCount = units.filter((u) => u.status === 'warranty_claim').length;
+    const soldCount = units.filter((u) => u.status === 'sold').length;
+    const saleIds = new Set(units.map((u) => u.saleId).filter(Boolean));
+    const lowerName = product.name.trim().toLowerCase();
+
+    const linkedTxCount = transactions.filter(
+      (t) =>
+        saleIds.has(t.id) ||
+        t.itemsSummary.some((line) => line.toLowerCase().includes(lowerName))
+    ).length;
+
+    const linkedWarrantyOrSaleAuditCount = auditLogs.filter(
+      (l) =>
+        l.productId === product.id &&
+        (l.action === 'sale' ||
+          l.action === 'warranty_claim' ||
+          l.action === 'return_exchange' ||
+          l.action === 'void_sale' ||
+          l.action === 'booking')
+    ).length;
+
+    const canDeletePermanently =
+      units.length === 0 &&
+      linkedTxCount === 0 &&
+      linkedWarrantyOrSaleAuditCount === 0 &&
+      product.stockCount === 0;
+
+    return {
+      inStockCount,
+      reservedCount,
+      claimCount,
+      soldCount,
+      totalImeiCount: units.length,
+      linkedTxCount,
+      linkedWarrantyOrSaleAuditCount,
+      canDeletePermanently,
+    };
+  };
+
+  const requestManageProduct = (product: Product) => {
+    onRequestOwnerPin(() => setArchiveTargetProduct(product));
+  };
+
+  const handleDiscontinueProduct = async (product: Product) => {
+    setIsArchiving(true);
+    try {
+      await updateDoc(doc(db, 'products', product.id), {
+        isDiscontinued: true,
+        discontinuedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      setArchiveTargetProduct(null);
+      if (inspectProduct?.id === product.id) setInspectProduct(null);
+      showActionNotice(
+        'ok',
+        `ເກັບລຸ້ນ ${product.name} ເຂົ້າຄັງເກົ່າ / ຢຸດຈຳໜ່າຍແລ້ວ (ເຊື່ອງຈາກ POS)`
+      );
+    } catch (error) {
+      showActionNotice('err', getFriendlyFirestoreError(error, OperationType.UPDATE, `products/${product.id}`));
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  const handleRestoreProduct = async (product: Product) => {
+    setIsArchiving(true);
+    try {
+      await updateDoc(doc(db, 'products', product.id), {
+        isDiscontinued: false,
+        updatedAt: serverTimestamp(),
+      });
+      setArchiveTargetProduct(null);
+      showActionNotice('ok', `ເປີດຈຳໜ່າຍລຸ້ນ ${product.name} ຄືນໃນໜ້າ POS ແລ້ວ`);
+    } catch (error) {
+      showActionNotice('err', getFriendlyFirestoreError(error, OperationType.UPDATE, `products/${product.id}`));
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  const handlePermanentDeleteProduct = async (product: Product) => {
+    const stats = getProductDependencyStats(product);
+    if (!stats.canDeletePermanently) {
+      showActionNotice(
+        'err',
+        'ລຸ້ນນີ້ມີປະຫວັດຫຼື IMEI ຜູກຢູ່ — ກະລຸນາເລືອກ "ຢຸດຈຳໜ່າຍ" ແທນ'
+      );
+      return;
+    }
+    setIsArchiving(true);
     try {
       await deleteDoc(doc(db, 'products', product.id));
+      setArchiveTargetProduct(null);
       if (inspectProduct?.id === product.id) setInspectProduct(null);
+      showActionNotice('ok', `ລົບລຸ້ນ ${product.name} ຖາວອນແລ້ວ`);
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `products/${product.id}`);
+      showActionNotice('err', getFriendlyFirestoreError(error, OperationType.DELETE, `products/${product.id}`));
+    } finally {
+      setIsArchiving(false);
     }
   };
 
-  const lowStockCount = products.filter(
+  const activeProducts = products.filter((p) => !p.isDiscontinued);
+  const discontinuedCount = products.filter((p) => p.isDiscontinued).length;
+  const lowStockCount = activeProducts.filter(
     (p) => p.stockCount > 0 && p.stockCount <= p.lowStockThreshold
   ).length;
-  const outStockCount = products.filter((p) => p.stockCount === 0).length;
+  const outStockCount = activeProducts.filter((p) => p.stockCount === 0).length;
   const reservedTotal = imeiUnits.filter((u) => u.status === 'reserved').length;
   const claimTotal = imeiUnits.filter((u) => u.status === 'warranty_claim').length;
 
@@ -714,7 +842,7 @@ export function InventoryView({
             }`}
           >
             <Package className="h-4 w-4" />
-            ຄັງສິນຄ້າ ({products.length})
+            ຄັງສິນຄ້າ ({activeProducts.length})
           </button>
           <button
             type="button"
@@ -819,14 +947,19 @@ export function InventoryView({
               </div>
             </div>
 
-            {/* Status Filter Tabs (Green = Sufficient, Yellow = Low, Red = Out) */}
+            {/* Status Filter Tabs (Green = Sufficient, Yellow = Low, Red = Out, Slate = Discontinued) */}
             <div className="flex items-center gap-2 overflow-x-auto scroll-x-touch pb-1 sm:pb-0">
               {(
                 [
-                  { id: 'all', label: `ທັງໝົດ (${products.length})`, dot: 'bg-slate-400' },
+                  { id: 'all', label: `ທັງໝົດ (${activeProducts.length})`, dot: 'bg-slate-400' },
                   { id: 'in_stock', label: 'ພຽງພໍ', dot: 'bg-[#22C55E]' },
                   { id: 'low', label: `ໃກ້ໝົດ (${lowStockCount})`, dot: 'bg-yellow-500' },
                   { id: 'out', label: `ໝົດສະຕັອກ (${outStockCount})`, dot: 'bg-[#EF4444]' },
+                  {
+                    id: 'discontinued',
+                    label: `ຢຸດຈຳໜ່າຍ (${discontinuedCount})`,
+                    dot: 'bg-slate-500',
+                  },
                 ] as const
               ).map((tab) => {
                 const active = statusFilter === tab.id;
@@ -847,6 +980,19 @@ export function InventoryView({
                 );
               })}
             </div>
+
+            {actionNotice && (
+              <div
+                role="status"
+                className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                  actionNotice.type === 'ok'
+                    ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+                    : 'bg-red-500/10 text-red-700 dark:text-red-400'
+                }`}
+              >
+                {actionNotice.text}
+              </div>
+            )}
           </div>
 
           {/* Empty State or Minimalist Big-Number Card Grid */}
@@ -915,17 +1061,52 @@ export function InventoryView({
                   ? AlertTriangle
                   : CheckCircle2;
 
+                const isDiscontinued = Boolean(product.isDiscontinued);
+                const prodStats = getProductDependencyStats(product);
+
                 return (
                   <div
                     key={product.id}
-                    className="min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col"
+                    className={`min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col ${
+                      isDiscontinued ? 'opacity-90' : ''
+                    }`}
                   >
-                    <div className="aspect-[4/3] bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div className="relative aspect-[4/3] bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <ProductImage
                         src={product.imageUrl}
                         alt={product.name}
                         category={product.category}
                       />
+
+                      {isDiscontinued && (
+                        <div className="absolute top-2 left-2 rounded-lg bg-[#112B49]/85 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-[#E3B85B]">
+                          ຢຸດຈຳໜ່າຍ
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => requestManageProduct(product)}
+                        className="absolute top-2 right-2 min-h-[38px] min-w-[38px] rounded-xl bg-[#112B49]/75 hover:bg-[#112B49]/95 text-[#E3B85B] backdrop-blur-xs shadow-sm flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                        aria-label={
+                          isDiscontinued ? 'ເປີດຈຳໜ່າຍຄືນ ຫຼື ລົບລຸ້ນ' : 'ລົບລຸ້ນ / ຢຸດຈຳໜ່າຍ'
+                        }
+                        title={
+                          isDiscontinued
+                            ? 'ເປີດຈຳໜ່າຍຄືນ / ຈັດການລຸ້ນ'
+                            : prodStats.canDeletePermanently
+                            ? 'ລົບລຸ້ນຖາວອນ / ຢຸດຈຳໜ່າຍ (ຕ້ອງໃສ່ PIN)'
+                            : 'ຢຸດຈຳໜ່າຍ / ເກັບເຂົ້າຄັງເກົ່າ (ຕ້ອງໃສ່ PIN)'
+                        }
+                      >
+                        {isDiscontinued ? (
+                          <RotateCcw className="h-4 w-4" />
+                        ) : prodStats.canDeletePermanently ? (
+                          <Trash2 className="h-4 w-4" />
+                        ) : (
+                          <Archive className="h-4 w-4" />
+                        )}
+                      </button>
                     </div>
 
                     <div className="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -948,16 +1129,40 @@ export function InventoryView({
 
                         {/* Large Numeric Stock Display + Traffic Light Icon */}
                         <div
-                          className={`shrink-0 rounded-xl px-3 py-2 text-center min-w-[68px] ${statusSurfaceClass}`}
+                          className={`shrink-0 rounded-xl px-3 py-2 text-center min-w-[68px] ${
+                            isDiscontinued
+                              ? 'bg-slate-100 dark:bg-slate-800'
+                              : statusSurfaceClass
+                          }`}
                         >
-                          <div className={`flex items-center justify-center gap-1 ${statusColorClass}`}>
-                            <StatusIcon className="h-3.5 w-3.5" />
+                          <div
+                            className={`flex items-center justify-center gap-1 ${
+                              isDiscontinued
+                                ? 'text-slate-500 dark:text-slate-400'
+                                : statusColorClass
+                            }`}
+                          >
+                            {isDiscontinued ? (
+                              <Archive className="h-3.5 w-3.5" />
+                            ) : (
+                              <StatusIcon className="h-3.5 w-3.5" />
+                            )}
                             <span className="text-[11px] font-semibold">
-                              {isOut ? 'ໝົດ' : isLow ? 'ໃກ້ໝົດ' : 'ພຽງພໍ'}
+                              {isDiscontinued
+                                ? 'ຄັງເກົ່າ'
+                                : isOut
+                                ? 'ໝົດ'
+                                : isLow
+                                ? 'ໃກ້ໝົດ'
+                                : 'ພຽງພໍ'}
                             </span>
                           </div>
                           <div
-                            className={`text-2xl font-bold tabular-nums leading-tight mt-0.5 ${statusColorClass}`}
+                            className={`text-2xl font-bold tabular-nums leading-tight mt-0.5 ${
+                              isDiscontinued
+                                ? 'text-slate-600 dark:text-slate-300'
+                                : statusColorClass
+                            }`}
                           >
                             {product.stockCount}
                           </div>
@@ -992,39 +1197,63 @@ export function InventoryView({
                         </div>
                       </div>
 
-                      {/* Concise Actions */}
-                      <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => openRestockForProduct(product)}
-                          className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <PackagePlus className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">ຮັບເຂົ້າ</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setInspectStatusFilter('all');
-                            setInspectProduct(product);
-                          }}
-                          className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <Barcode className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">IMEI</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAdjustmentProductId(product.id);
-                            setAdjustmentModalOpen(true);
-                          }}
-                          className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <ClipboardEdit className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">ປັບຍອດ</span>
-                        </button>
-                      </div>
+                      {/* Concise Actions (Unchanged 3-col on active, 2-col on discontinued -> zero crowding) */}
+                      {isDiscontinued ? (
+                        <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectStatusFilter('all');
+                              setInspectProduct(product);
+                            }}
+                            className="min-h-[40px] min-w-0 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Barcode className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">IMEI ({prodUnits.length})</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => requestManageProduct(product)}
+                            className="min-h-[40px] min-w-0 px-2 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">ເປີດຂາຍຄືນ</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => openRestockForProduct(product)}
+                            className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <PackagePlus className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">ຮັບເຂົ້າ</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectStatusFilter('all');
+                              setInspectProduct(product);
+                            }}
+                            className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <Barcode className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">IMEI</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAdjustmentProductId(product.id);
+                              setAdjustmentModalOpen(true);
+                            }}
+                            className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <ClipboardEdit className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">ປັບຍອດ</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -1408,7 +1637,7 @@ export function InventoryView({
                             ) : (
                               <button
                                 type="button"
-                                onClick={onRequestOwnerPin}
+                                onClick={() => onRequestOwnerPin()}
                                 className="inline-flex items-center gap-1 text-slate-400 hover:text-blue-500 cursor-pointer"
                               >
                                 <Lock className="h-3 w-3" />
@@ -1463,15 +1692,23 @@ export function InventoryView({
                 </div>
               )}
 
-              {inspectProduct.stockCount === 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDeleteEmptyProduct(inspectProduct)}
-                  className="w-full min-h-[42px] rounded-xl border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
-                >
-                  ລຶບລຸ້ນສິນຄ້ານີ້ອອກຈາກລາຍການ (ສະຕັອກ 0)
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => requestManageProduct(inspectProduct)}
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {inspectProduct.isDiscontinued ? (
+                  <>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    ເປີດຈຳໜ່າຍຄືນ / ຈັດການລຸ້ນນີ້ (PIN)
+                  </>
+                ) : (
+                  <>
+                    <Archive className="h-3.5 w-3.5" />
+                    ລົບລຸ້ນ / ຢຸດຈຳໜ່າຍລຸ້ນນີ້ (PIN)
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
@@ -2000,6 +2237,19 @@ export function InventoryView({
         onScanResult={handleQuickBoxScanRestock}
         hapticEnabled={settings.hapticEnabled}
         soundEnabled={settings.soundEnabled}
+      />
+
+      {/* PIN-Gated Archive / Discontinue / Restore / Delete Product Confirmation Modal */}
+      <ProductArchiveDeleteModal
+        product={archiveTargetProduct}
+        stats={archiveTargetProduct ? getProductDependencyStats(archiveTargetProduct) : null}
+        isProcessing={isArchiving}
+        onClose={() => {
+          if (!isArchiving) setArchiveTargetProduct(null);
+        }}
+        onDiscontinue={handleDiscontinueProduct}
+        onRestore={handleRestoreProduct}
+        onDeletePermanent={handlePermanentDeleteProduct}
       />
     </div>
   );

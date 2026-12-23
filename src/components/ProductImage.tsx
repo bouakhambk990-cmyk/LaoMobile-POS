@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Headphones, Smartphone } from 'lucide-react';
 import type { ProductCategory } from '../types';
 
@@ -16,6 +16,10 @@ export function ProductImage({
   className = 'w-full h-full object-cover',
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (

@@ -28,7 +28,7 @@ import type {
 import { VALIDATION_CONSTRAINTS } from '../types';
 import {
   db,
-  handleFirestoreError,
+  getFriendlyFirestoreError,
   makeDeterministicImeiId,
   makeSafeId,
   OperationType,
@@ -213,7 +213,7 @@ export function TradeInModal({
         return;
       }
     } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, 'imei_units');
+      setError(getFriendlyFirestoreError(err, OperationType.LIST, 'imei_units'));
       setSaving(false);
       return;
     }
@@ -363,7 +363,7 @@ export function TradeInModal({
       });
       onClose();
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `imei_units/${unitId}`);
+      setError(getFriendlyFirestoreError(err, OperationType.WRITE, `imei_units/${unitId}`));
     } finally {
       setSaving(false);
     }

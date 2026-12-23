@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { CheckCircle2, Lock, Shield, Smartphone, Volume2, X } from 'lucide-react';
+import { CheckCircle2, Lock, Shield, Smartphone, Trash2, Volume2, X } from 'lucide-react';
 import type { ShopSettings } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, getFriendlyFirestoreError, OperationType } from '../lib/firebase';
 import { triggerScanFeedback } from '../lib/feedback';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -13,6 +13,7 @@ interface SettingsModalProps {
   settings: ShopSettings;
   onClose: () => void;
   onLockNow: () => void;
+  onOpenDataReset: () => void;
 }
 
 export function SettingsModal({
@@ -21,6 +22,7 @@ export function SettingsModal({
   settings,
   onClose,
   onLockNow,
+  onOpenDataReset,
 }: SettingsModalProps) {
   const [shopName, setShopName] = useState(settings.shopName);
   const [pinCode, setPinCode] = useState(settings.pinCode);
@@ -59,7 +61,7 @@ export function SettingsModal({
       triggerScanFeedback({ hapticEnabled, soundEnabled, type: 'success' });
       onClose();
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `shop_settings/${uid}`);
+      setError(getFriendlyFirestoreError(err, OperationType.UPDATE, `shop_settings/${uid}`));
     } finally {
       setSaving(false);
     }
@@ -200,6 +202,27 @@ export function SettingsModal({
             >
               <CheckCircle2 className="h-4 w-4" />
               {saving ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກການຕັ້ງຄ່າ'}
+            </button>
+          </div>
+
+          {/* Dedicated Data Reset Section (Separate from App Cache) */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <p className="text-xs font-bold text-[#EF4444]">
+              ຈັດການຂໍ້ມູນການຂາຍ ແລະ ປະຫວັດ (ແຍກຈາກການເຄຍ Cache)
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              ລຶບບິນຂາຍ, Audit Log, ປະຫວັດຄືນ/Void, ຂໍ້ມູນທົດສອບ ແລະ ຣີເຊັດສະຖານະ IMEI (ຕ້ອງໃສ່ PIN ເຈົ້າຂອງ + Export ສຳຮອງກ່ອນໄດ້).
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenDataReset();
+              }}
+              className="w-full min-h-[42px] px-4 rounded-xl bg-red-500/10 hover:bg-red-500/15 border border-red-500/25 text-[#EF4444] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
+              ລ້າງຂໍ້ມູນຍອດຂາຍ ແລະ ປະຫວັດການເຄື່ອນໄຫວ
             </button>
           </div>
         </form>

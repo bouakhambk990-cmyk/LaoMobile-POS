@@ -39,7 +39,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'name', 'brand', 'category', 'storage', 'color',
           'costPrice', 'sellPrice', 'stockCount', 'lowStockThreshold',
-          'imageUrl', 'sku', 'createdAt', 'updatedAt'
+          'imageUrl', 'sku', 'createdAt', 'updatedAt',
+          'isDiscontinued', 'discontinuedAt'
         ])
         && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
@@ -54,6 +55,8 @@ service cloud.firestore {
         && data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 1000
         && data.imageUrl is string && data.imageUrl.size() <= 300
         && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 50 && data.sku.matches('^[A-Za-z0-9_\\-]+$')
+        && (!('isDiscontinued' in data) || data.isDiscontinued is bool)
+        && (!('discontinuedAt' in data) || data.discontinuedAt is timestamp)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -262,6 +265,19 @@ service cloud.firestore {
           ||
           // Action: Product Catalog Edit
           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'brand', 'category', 'storage', 'color', 'costPrice', 'sellPrice', 'lowStockThreshold', 'imageUrl', 'sku', 'updatedAt'])
+          ||
+          // Action: Archive / Discontinue Product Model (preserves bills, warranties & IMEIs)
+          (
+            incoming().isDiscontinued == true
+            && incoming().discontinuedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isDiscontinued', 'discontinuedAt', 'updatedAt'])
+          )
+          ||
+          // Action: Restore Discontinued Product Model back to POS
+          (
+            incoming().isDiscontinued == false
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isDiscontinued', 'updatedAt'])
+          )
         );
 
       allow delete: if isVerifiedUser()
@@ -334,9 +350,9 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['costPrice', 'sellPrice', 'productName', 'warrantyMonths', 'updatedAt'])
           )
           ||
-          // Action 5: Return, Exchange, or Void Bill Restock (sold -> in_stock, clearing saleId)
+          // Action 5: Return, Exchange, Void Bill, or Data Reset Restock (sold/warranty_claim -> in_stock, clearing saleId)
           (
-            existing().status == 'sold'
+            (existing().status == 'sold' || existing().status == 'warranty_claim')
             && existing().saleId != ''
             && incoming().status == 'in_stock'
             && incoming().saleId == ''
@@ -344,11 +360,10 @@ service cloud.firestore {
           )
         );
 
+      // Owner may delete owned IMEI units (e.g., via PIN-protected Data Reset tool)
       allow delete: if isVerifiedUser()
         && isValidId(unitId)
-        && existing().ownerId == request.auth.uid
-        && existing().saleId == ''
-        && existing().status == 'in_stock';
+        && existing().ownerId == request.auth.uid;
     }
 
     // --- Collection: /stock_audit_logs/{logId} ---
@@ -367,9 +382,11 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/products/$(incoming().productId))
         && getAfter(/databases/$(database)/documents/products/$(incoming().productId)).data.ownerId == request.auth.uid;
 
-      // Immutable audit trail
+      // Immutable audit trail (owner may clear via PIN-protected Data Reset tool)
       allow update: if false;
-      allow delete: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid;
     }
 
     // --- Collection: /transactions/{txId} ---
@@ -401,7 +418,9 @@ service cloud.firestore {
         && ('voidedAt' in incoming()) && incoming().voidedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'voidReason', 'voidedAt']);
 
-      allow delete: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(txId)
+        && existing().ownerId == request.auth.uid;
     }
 
     // --- Collection: /stocktake_sessions/{sessionId} ---
@@ -418,9 +437,11 @@ service cloud.firestore {
         && isValidStocktakeSession(incoming())
         && incoming().createdAt == request.time;
 
-      // Immutable stocktake count report
+      // Immutable stocktake count report (owner may clear via PIN-protected Data Reset tool)
       allow update: if false;
-      allow delete: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(sessionId)
+        && existing().ownerId == request.auth.uid;
     }
 
     // --- Collection: /shop_settings/{userId} ---

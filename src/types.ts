@@ -16,6 +16,8 @@ export interface Product {
   lowStockThreshold: number;
   imageUrl: string;
   sku: string;
+  isDiscontinued?: boolean;
+  discontinuedAt?: Timestamp;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }

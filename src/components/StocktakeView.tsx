@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { ImeiUnit, ShopSettings, StocktakeSession } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
-import { db, handleFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
+import { db, getFriendlyFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
 import { formatDateTime, getImeiStatusMeta } from '../lib/format';
 import { triggerScanFeedback } from '../lib/feedback';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
@@ -175,7 +175,10 @@ export function StocktakeView({
       setBanner({ type: 'ok', text: 'ບັນທຶກຜົນການກວດນັບສະຕັອກລົງ Firestore ສຳເລັດແລ້ວ' });
       setNote('');
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `stocktake_sessions/${sessionId}`);
+      setBanner({
+        type: 'err',
+        text: getFriendlyFirestoreError(err, OperationType.CREATE, `stocktake_sessions/${sessionId}`),
+      });
     } finally {
       setSaving(false);
     }

@@ -163,13 +163,16 @@ export function DashboardView({
   const lowStockProducts = useMemo(
     () =>
       products
-        .filter((p) => p.stockCount <= p.lowStockThreshold)
+        .filter((p) => !p.isDiscontinued && p.stockCount <= p.lowStockThreshold)
         .sort((a, b) => a.stockCount - b.stockCount),
     [products]
   );
 
   const totalUnitsInStock = useMemo(
-    () => products.reduce((sum, p) => sum + p.stockCount, 0),
+    () =>
+      products
+        .filter((p) => !p.isDiscontinued)
+        .reduce((sum, p) => sum + p.stockCount, 0),
     [products]
   );
 

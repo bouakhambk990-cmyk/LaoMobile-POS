@@ -24,7 +24,7 @@ import type {
   TransactionRecord,
 } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
-import { db, handleFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
+import { db, getFriendlyFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
 import { formatLAK, getPaymentMethodLabel } from '../lib/format';
 import { triggerScanFeedback } from '../lib/feedback';
 import { ProductImage } from './ProductImage';
@@ -117,13 +117,14 @@ export function PosView({
 
   const brands = useMemo(() => {
     const set = new Set<string>();
-    products.forEach((p) => set.add(p.brand));
+    products.filter((p) => !p.isDiscontinued).forEach((p) => set.add(p.brand));
     return ['all', ...Array.from(set)];
   }, [products]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
+      if (p.isDiscontinued) return false;
       if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
       if (brandFilter !== 'all' && p.brand !== brandFilter) return false;
       if (!q) return true;
@@ -156,6 +157,12 @@ export function PosView({
     const product = products.find((p) => p.id === unit.productId);
     if (!product) {
       return { ok: false, message: 'ບໍ່ພົບຂໍ້ມູນສິນຄ້າຫຼັກຂອງ IMEI ນີ້' };
+    }
+    if (product.isDiscontinued) {
+      return {
+        ok: false,
+        message: `ລຸ້ນ ${product.name} ຢຸດຈຳໜ່າຍແລ້ວ — ກະລຸນາເປີດຂາຍຄືນໃນໜ້າຄັງສິນຄ້າກ່ອນ`,
+      };
     }
 
     if (unit.status === 'reserved' && unit.reservedBy && !customerName.trim()) {
@@ -480,7 +487,10 @@ export function PosView({
       setNote('');
       setMobileCartOpen(false);
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `transactions/${txId}`);
+      setStatusNotice({
+        type: 'err',
+        text: getFriendlyFirestoreError(error, OperationType.WRITE, `transactions/${txId}`),
+      });
     } finally {
       setIsSubmitting(false);
     }

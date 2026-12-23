@@ -23,7 +23,7 @@ import type {
   StockAuditLog,
 } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
-import { db, handleFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
+import { db, getFriendlyFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
 import {
   formatDateTime,
   formatLAK,
@@ -253,7 +253,7 @@ export function ImeiWarrantyModal({
       setDepositAmount('');
       setReservedUntil('');
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `imei_units/${activeUnit.id}`);
+      setError(getFriendlyFirestoreError(err, OperationType.WRITE, `imei_units/${activeUnit.id}`));
     } finally {
       setSaving(false);
     }

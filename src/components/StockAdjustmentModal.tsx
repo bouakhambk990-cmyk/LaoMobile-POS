@@ -20,7 +20,7 @@ import type { ImeiStatus, ImeiUnit, Product, ShopSettings } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
 import {
   db,
-  handleFirestoreError,
+  getFriendlyFirestoreError,
   makeDeterministicImeiId,
   makeSafeId,
   OperationType,
@@ -317,7 +317,7 @@ export function StockAdjustmentModal({
       });
       onClose();
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'stock_audit_logs');
+      setError(getFriendlyFirestoreError(err, OperationType.WRITE, 'stock_audit_logs'));
     } finally {
       setSaving(false);
     }

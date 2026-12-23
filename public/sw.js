@@ -1,5 +1,5 @@
 // ໃຫຍ່ໂມບາຍ Service Worker
-const CACHE_NAME = 'yaimobile-pos-v3';
+const CACHE_NAME = 'yaimobile-pos-v4';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -56,7 +56,11 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('identitytoolkit') ||
     url.hostname.includes('securetoken') ||
     url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/__/')
+    url.pathname.startsWith('/__/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@vite/') ||
+    url.pathname.startsWith('/@react-refresh') ||
+    url.pathname.startsWith('/node_modules/')
   ) {
     return;
   }
@@ -73,7 +77,9 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.match('/index.html').then((cached) => cached || caches.match('/'))
+          caches
+            .match('/index.html')
+            .then((cached) => cached || caches.match('/') || new Response('Offline', { status: 503 }))
         )
     );
     return;
@@ -88,13 +94,15 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then(
         (cached) =>
           cached ||
-          fetch(request).then((response) => {
-            if (response && (response.ok || response.type === 'opaque')) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
+          fetch(request)
+            .then((response) => {
+              if (response && (response.ok || response.type === 'opaque')) {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+              }
+              return response;
+            })
+            .catch(() => new Response('', { status: 504 }))
       )
     );
     return;
@@ -112,7 +120,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => cached);
+          .catch(() => cached || new Response('', { status: 504 }));
 
         return cached || fetchPromise;
       })

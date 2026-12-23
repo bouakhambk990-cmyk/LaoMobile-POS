@@ -1,7 +1,7 @@
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   db,
-  handleFirestoreError,
+  getFriendlyFirestoreError,
   makeDeterministicImeiId,
   makeSafeId,
   OperationType,
@@ -290,6 +290,12 @@ export async function seedDemoShopData(uid: string): Promise<void> {
   try {
     await batch.commit();
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'products/imei_units/transactions/stock_audit_logs');
+    throw new Error(
+      getFriendlyFirestoreError(
+        error,
+        OperationType.WRITE,
+        'products/imei_units/transactions/stock_audit_logs'
+      )
+    );
   }
 }

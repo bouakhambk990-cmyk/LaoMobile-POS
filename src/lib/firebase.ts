@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
@@ -34,6 +34,30 @@ export interface FirestoreErrorInfo {
   };
 }
 
+export function getFriendlyFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  console.error('Firestore Error:', { operationType, path, error: raw });
+
+  const lower = raw.toLowerCase();
+  if (lower.includes('permission-denied') || lower.includes('insufficient permissions')) {
+    return 'ບໍ່ມີສິດດຳເນີນການ (ກະລຸນາກວດອີເມວທີ່ຢືນຢັນແລ້ວ ແລະ ລອງເຂົ້າສູ່ລະບົບໃໝ່)';
+  }
+  if (lower.includes('already-exists')) {
+    return 'ຂໍ້ມູນນີ້ມີຢູ່ໃນລະບົບແລ້ວ (ເລກ IMEI ຫຼື ລະຫັດຊ້ຳ)';
+  }
+  if (lower.includes('unavailable') || lower.includes('offline') || lower.includes('network')) {
+    return 'ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີໄດ້ ກະລຸນາກວດສອບອິນເຕີເນັດແລ້ວລອງໃໝ່';
+  }
+  if (lower.includes('failed-precondition') || lower.includes('index')) {
+    return 'ຖານຂໍ້ມູນຍັງບໍ່ພ້ອມສຳລັບຄຳສັ່ງນີ້ ກະລຸນາລອງໃໝ່ອີກຄັ້ງ';
+  }
+  return `ເກີດຂໍ້ຜິດພາດໃນການບັນທຶກຂໍ້ມູນ: ${raw}`;
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -59,18 +83,6 @@ export function handleFirestoreError(
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
-
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-testConnection();
 
 export function makeSafeId(prefix: string): string {
   const randomPart = Math.random().toString(36).slice(2, 10);

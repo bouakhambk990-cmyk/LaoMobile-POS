@@ -17,7 +17,7 @@ import type {
   TransactionRecord,
 } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
-import { db, handleFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
+import { db, getFriendlyFirestoreError, makeSafeId, OperationType } from '../lib/firebase';
 import { formatDateTime, formatLAK } from '../lib/format';
 import { triggerScanFeedback } from '../lib/feedback';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
@@ -205,7 +205,7 @@ export function ReturnExchangeModal({
         });
         onClose();
       } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `transactions/${activeTx.id}`);
+        setError(getFriendlyFirestoreError(err, OperationType.WRITE, `transactions/${activeTx.id}`));
       } finally {
         setSaving(false);
       }
@@ -427,7 +427,7 @@ export function ReturnExchangeModal({
       });
       onClose();
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `transactions/${newTxId}`);
+      setError(getFriendlyFirestoreError(err, OperationType.WRITE, `transactions/${newTxId}`));
     } finally {
       setSaving(false);
     }
