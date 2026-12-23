@@ -1,0 +1,644 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Phone model or accessory SKU stored in the shop inventory.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated shop owner UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Model name displayed in POS and Inventory."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Device manufacturer or accessory brand."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["smartphone", "accessory"],
+          "description": "Product category."
+        },
+        "storage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Storage capacity or specification."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Color finish of the device."
+        },
+        "costPrice": {
+          "type": "number",
+          "description": "Unit purchase cost in LAK."
+        },
+        "sellPrice": {
+          "type": "number",
+          "description": "Unit retail price in LAK."
+        },
+        "stockCount": {
+          "type": "number",
+          "description": "Available in-stock sellable unit count."
+        },
+        "lowStockThreshold": {
+          "type": "number",
+          "description": "Per-model reorder level threshold below or equal to which low-stock alert triggers."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Local asset path or empty string for product image."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "^[A-Za-z0-9_\\-]+$",
+          "description": "Stock keeping unit / barcode identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "brand",
+        "category",
+        "storage",
+        "color",
+        "costPrice",
+        "sellPrice",
+        "stockCount",
+        "lowStockThreshold",
+        "imageUrl",
+        "sku",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ImeiUnit": {
+      "title": "ImeiUnit",
+      "description": "Serialized physical unit tracked by IMEI with lifecycle status, lot currency cost, warranty, used/trade-in inspection, and booking deposit metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated shop owner UID."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent Product document ID."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Denormalized product model name for fast lookup."
+        },
+        "imei": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9\\-]+$",
+          "description": "Unique 15-digit IMEI or serial barcode."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_stock", "reserved", "warranty_claim", "sold"],
+          "description": "Lifecycle status of the serialized unit."
+        },
+        "costPrice": {
+          "type": "number",
+          "description": "Unit purchase cost converted to LAK."
+        },
+        "sellPrice": {
+          "type": "number",
+          "description": "Unit retail price in LAK."
+        },
+        "saleId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Transaction ID once sold, or empty string when unsold."
+        },
+        "lotCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50,
+          "description": "Optional batch lot identifier from restock."
+        },
+        "costCurrency": {
+          "type": "string",
+          "enum": ["LAK", "THB", "USD"],
+          "description": "Original currency used when purchasing this lot."
+        },
+        "originalUnitCost": {
+          "type": "number",
+          "description": "Original unit cost in costCurrency."
+        },
+        "exchangeRate": {
+          "type": "number",
+          "description": "Exchange rate to LAK applied during lot restock."
+        },
+        "warrantyMonths": {
+          "type": "number",
+          "description": "Warranty duration in months (0-60)."
+        },
+        "statusNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Latest reservation, claim, return, or warranty note."
+        },
+        "conditionType": {
+          "type": "string",
+          "enum": ["new", "used_trade_in"],
+          "description": "Whether the phone is brand new or used/trade-in."
+        },
+        "batteryHealth": {
+          "type": "number",
+          "description": "Battery health percentage (0-100) for used/trade-in units."
+        },
+        "conditionGrade": {
+          "type": "string",
+          "enum": ["A+", "A", "B", "C"],
+          "description": "Physical condition grade for used/trade-in units."
+        },
+        "conditionNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Inspection notes for scratches, screen, accessories."
+        },
+        "tradeInPhotoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 65000,
+          "description": "Compressed small thumbnail photo or local asset path for trade-in device."
+        },
+        "sellerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Trade-in seller full name."
+        },
+        "sellerPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Trade-in seller phone number."
+        },
+        "sellerIdCard": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Trade-in seller ID card or passport reference."
+        },
+        "reservedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Customer name holding a reservation/deposit."
+        },
+        "reservedPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Customer phone holding a reservation/deposit."
+        },
+        "depositAmount": {
+          "type": "number",
+          "description": "Deposit amount paid in LAK for a reserved unit."
+        },
+        "reservedUntil": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "Reservation pickup deadline date (YYYY-MM-DD)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of stock-in."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "productName",
+        "imei",
+        "status",
+        "costPrice",
+        "sellPrice",
+        "saleId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockAuditLog": {
+      "title": "StockAuditLog",
+      "description": "Immutable inventory movement, stock adjustment, return/exchange, trade-in, void bill, and warranty/claim audit trail.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated shop owner UID."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "restock_lot",
+            "stock_adjust",
+            "status_change",
+            "warranty_claim",
+            "reorder_update",
+            "sale",
+            "return_exchange",
+            "trade_in",
+            "void_sale",
+            "booking",
+            "stocktake"
+          ],
+          "description": "Audit event category."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Related product document ID."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Product model name at the time of the event."
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Related IMEI unit ID if applicable."
+        },
+        "imei": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "IMEI number if applicable."
+        },
+        "previousStatus": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "Previous status or value."
+        },
+        "newStatus": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "New status or value."
+        },
+        "quantityDelta": {
+          "type": "number",
+          "description": "Change in sellable stock count."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Reason for adjustment, return, claim, void, or movement."
+        },
+        "lotCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50,
+          "description": "Batch lot code if applicable."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8,
+          "description": "Currency code (LAK/THB/USD or empty)."
+        },
+        "originalCost": {
+          "type": "number",
+          "description": "Original cost in currency."
+        },
+        "exchangeRate": {
+          "type": "number",
+          "description": "Exchange rate to LAK."
+        },
+        "costLak": {
+          "type": "number",
+          "description": "Converted cost in LAK."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of audit event."
+        }
+      },
+      "required": [
+        "ownerId",
+        "action",
+        "productId",
+        "productName",
+        "unitId",
+        "imei",
+        "previousStatus",
+        "newStatus",
+        "quantityDelta",
+        "reason",
+        "lotCode",
+        "currency",
+        "originalCost",
+        "exchangeRate",
+        "costLak",
+        "createdAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial ledger record for POS sales, restocks, trade-in purchases, returns, exchanges, and owner-voided bills.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated shop owner UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["sale", "restock", "return", "exchange", "trade_in"],
+          "description": "Transaction classification."
+        },
+        "totalRevenue": {
+          "type": "number",
+          "description": "Total sales revenue or refund/exchange delta in LAK."
+        },
+        "totalCost": {
+          "type": "number",
+          "description": "Total unit cost / expense or return cost delta in LAK."
+        },
+        "netProfit": {
+          "type": "number",
+          "description": "Net profit or profit adjustment in LAK."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Number of units included in this transaction."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "qr_bcel", "transfer"],
+          "description": "Payment channel."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Customer or supplier name."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional transaction note."
+        },
+        "itemsSummary": {
+          "type": "array",
+          "description": "Bounded summary lines of items in this transaction (max 25)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "voided"],
+          "description": "Status of the financial record (voided is terminal)."
+        },
+        "voidReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Mandatory reason recorded when owner voids a completed sale bill."
+        },
+        "voidedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the bill was voided."
+        },
+        "relatedTxId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Original sale transaction ID referenced by a return or exchange."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of transaction."
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "totalRevenue",
+        "totalCost",
+        "netProfit",
+        "itemCount",
+        "paymentMethod",
+        "customerName",
+        "note",
+        "itemsSummary",
+        "status",
+        "createdAt"
+      ]
+    },
+    "StocktakeSession": {
+      "title": "StocktakeSession",
+      "description": "Immutable physical inventory count reconciliation report comparing scanned IMEIs against system in-stock records.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated shop owner UID."
+        },
+        "totalExpected": {
+          "type": "number",
+          "description": "Total expected in-stock IMEI units at time of count."
+        },
+        "matchedCount": {
+          "type": "number",
+          "description": "Number of scanned IMEIs matching system stock."
+        },
+        "missingCount": {
+          "type": "number",
+          "description": "Number of system in-stock IMEIs not found during scan."
+        },
+        "surplusCount": {
+          "type": "number",
+          "description": "Number of scanned IMEIs not expected in available stock."
+        },
+        "missingImeis": {
+          "type": "array",
+          "description": "Bounded list of missing IMEI summaries (max 50)."
+        },
+        "surplusImeis": {
+          "type": "array",
+          "description": "Bounded list of surplus/unexpected IMEIs (max 50)."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Stocktake auditor note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of stocktake completion."
+        }
+      },
+      "required": [
+        "ownerId",
+        "totalExpected",
+        "matchedCount",
+        "missingCount",
+        "surplusCount",
+        "missingImeis",
+        "surplusImeis",
+        "note",
+        "createdAt"
+      ]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Per-owner security PIN, auto-lock timeout, and scanner feedback preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated shop owner UID."
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the phone shop."
+        },
+        "pinCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 6,
+          "pattern": "^[0-9]{4,6}$",
+          "description": "Numeric screen-lock & owner financial-visibility PIN."
+        },
+        "autoLockMinutes": {
+          "type": "number",
+          "description": "Inactivity auto-lock duration in minutes (1-60)."
+        },
+        "hapticEnabled": {
+          "type": "boolean",
+          "description": "Enable vibration feedback on barcode/IMEI scan."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Enable beep audio feedback on barcode/IMEI scan."
+        },
+        "hasSeededDemo": {
+          "type": "boolean",
+          "description": "Tracks whether sample inventory has been seeded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "shopName",
+        "pinCode",
+        "autoLockMinutes",
+        "hapticEnabled",
+        "soundEnabled",
+        "hasSeededDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Phone models and accessories owned by a specific shop user."
+    },
+    "/imei_units/{unitId}": {
+      "schema": { "$ref": "#/entities/ImeiUnit" },
+      "description": "Serialized IMEI units with lifecycle state, lot currency cost, warranty, used/trade-in inspection, and reservation deposit details."
+    },
+    "/stock_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/StockAuditLog" },
+      "description": "Immutable inventory adjustment, lot restock, return/exchange, trade-in, void bill, booking, and warranty claim audit log."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Financial ledger records for sales, restocks, returns, exchanges, trade-ins, and owner-voided bills."
+    },
+    "/stocktake_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StocktakeSession" },
+      "description": "Immutable physical stocktake reconciliation reports."
+    },
+    "/shop_settings/{userId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Private shop configuration including lock-screen and owner-access PIN."
+    }
+  }
+}

@@ -1,0 +1,460 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'brand', 'category', 'storage', 'color',
+          'costPrice', 'sellPrice', 'stockCount', 'lowStockThreshold',
+          'imageUrl', 'sku', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'brand', 'category', 'storage', 'color',
+          'costPrice', 'sellPrice', 'stockCount', 'lowStockThreshold',
+          'imageUrl', 'sku', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 40
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 20
+        && (data.category == 'smartphone' || data.category == 'accessory')
+        && data.storage is string && data.storage.size() >= 1 && data.storage.size() <= 30
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 40
+        && (data.costPrice is int || data.costPrice is float) && data.costPrice >= 0 && data.costPrice <= 1000000000
+        && (data.sellPrice is int || data.sellPrice is float) && data.sellPrice >= 0 && data.sellPrice <= 1000000000
+        && data.stockCount is int && data.stockCount >= 0 && data.stockCount <= 100000
+        && data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 1000
+        && data.imageUrl is string && data.imageUrl.size() <= 300
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 50 && data.sku.matches('^[A-Za-z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImeiUnit(data) {
+      return data.keys().hasAll([
+          'ownerId', 'productId', 'productName', 'imei', 'status',
+          'costPrice', 'sellPrice', 'saleId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'productId', 'productName', 'imei', 'status',
+          'costPrice', 'sellPrice', 'saleId', 'createdAt', 'updatedAt',
+          'lotCode', 'costCurrency', 'originalUnitCost', 'exchangeRate',
+          'warrantyMonths', 'statusNote',
+          'conditionType', 'batteryHealth', 'conditionGrade', 'conditionNotes',
+          'tradeInPhotoUrl', 'sellerName', 'sellerPhone', 'sellerIdCard',
+          'reservedBy', 'reservedPhone', 'depositAmount', 'reservedUntil'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.productId is string && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.imei is string && data.imei.size() >= 6 && data.imei.size() <= 32 && data.imei.matches('^[A-Za-z0-9\\-]+$')
+        && data.status is string && data.status.size() >= 1 && data.status.size() <= 24
+        && (data.status == 'in_stock' || data.status == 'reserved' || data.status == 'warranty_claim' || data.status == 'sold')
+        && (data.costPrice is int || data.costPrice is float) && data.costPrice >= 0 && data.costPrice <= 1000000000
+        && (data.sellPrice is int || data.sellPrice is float) && data.sellPrice >= 0 && data.sellPrice <= 1000000000
+        && data.saleId is string && data.saleId.size() <= 128
+        && (!('lotCode' in data) || (data.lotCode is string && data.lotCode.size() <= 50))
+        && (!('costCurrency' in data) || (data.costCurrency is string && data.costCurrency.size() <= 8 && (data.costCurrency == 'LAK' || data.costCurrency == 'THB' || data.costCurrency == 'USD')))
+        && (!('originalUnitCost' in data) || ((data.originalUnitCost is int || data.originalUnitCost is float) && data.originalUnitCost >= 0 && data.originalUnitCost <= 1000000000))
+        && (!('exchangeRate' in data) || ((data.exchangeRate is int || data.exchangeRate is float) && data.exchangeRate >= 0 && data.exchangeRate <= 1000000))
+        && (!('warrantyMonths' in data) || (data.warrantyMonths is int && data.warrantyMonths >= 0 && data.warrantyMonths <= 60))
+        && (!('statusNote' in data) || (data.statusNote is string && data.statusNote.size() <= 200))
+        && (!('conditionType' in data) || (data.conditionType is string && data.conditionType.size() <= 20 && (data.conditionType == 'new' || data.conditionType == 'used_trade_in')))
+        && (!('batteryHealth' in data) || (data.batteryHealth is int && data.batteryHealth >= 0 && data.batteryHealth <= 100))
+        && (!('conditionGrade' in data) || (data.conditionGrade is string && data.conditionGrade.size() <= 4 && (data.conditionGrade == 'A+' || data.conditionGrade == 'A' || data.conditionGrade == 'B' || data.conditionGrade == 'C')))
+        && (!('conditionNotes' in data) || (data.conditionNotes is string && data.conditionNotes.size() <= 200))
+        && (!('tradeInPhotoUrl' in data) || (data.tradeInPhotoUrl is string && data.tradeInPhotoUrl.size() <= 65000))
+        && (!('sellerName' in data) || (data.sellerName is string && data.sellerName.size() <= 80))
+        && (!('sellerPhone' in data) || (data.sellerPhone is string && data.sellerPhone.size() <= 30))
+        && (!('sellerIdCard' in data) || (data.sellerIdCard is string && data.sellerIdCard.size() <= 40))
+        && (!('reservedBy' in data) || (data.reservedBy is string && data.reservedBy.size() <= 80))
+        && (!('reservedPhone' in data) || (data.reservedPhone is string && data.reservedPhone.size() <= 30))
+        && (!('depositAmount' in data) || ((data.depositAmount is int || data.depositAmount is float) && data.depositAmount >= 0 && data.depositAmount <= 1000000000))
+        && (!('reservedUntil' in data) || (data.reservedUntil is string && data.reservedUntil.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStockAuditLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'action', 'productId', 'productName', 'unitId', 'imei',
+          'previousStatus', 'newStatus', 'quantityDelta', 'reason',
+          'lotCode', 'currency', 'originalCost', 'exchangeRate', 'costLak', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'action', 'productId', 'productName', 'unitId', 'imei',
+          'previousStatus', 'newStatus', 'quantityDelta', 'reason',
+          'lotCode', 'currency', 'originalCost', 'exchangeRate', 'costLak', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 24
+        && (
+          data.action == 'restock_lot'
+          || data.action == 'stock_adjust'
+          || data.action == 'status_change'
+          || data.action == 'warranty_claim'
+          || data.action == 'reorder_update'
+          || data.action == 'sale'
+          || data.action == 'return_exchange'
+          || data.action == 'trade_in'
+          || data.action == 'void_sale'
+          || data.action == 'booking'
+          || data.action == 'stocktake'
+        )
+        && data.productId is string && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.unitId is string && data.unitId.size() <= 128
+        && data.imei is string && data.imei.size() <= 32
+        && data.previousStatus is string && data.previousStatus.size() <= 24
+        && data.newStatus is string && data.newStatus.size() <= 24
+        && data.quantityDelta is int && data.quantityDelta >= -500 && data.quantityDelta <= 500
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 200
+        && data.lotCode is string && data.lotCode.size() <= 50
+        && data.currency is string && data.currency.size() <= 8
+        && (data.originalCost is int || data.originalCost is float) && data.originalCost >= 0 && data.originalCost <= 10000000000
+        && (data.exchangeRate is int || data.exchangeRate is float) && data.exchangeRate >= 0 && data.exchangeRate <= 1000000
+        && (data.costLak is int || data.costLak is float) && data.costLak >= 0 && data.costLak <= 10000000000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'totalRevenue', 'totalCost', 'netProfit',
+          'itemCount', 'paymentMethod', 'customerName', 'note',
+          'itemsSummary', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'totalRevenue', 'totalCost', 'netProfit',
+          'itemCount', 'paymentMethod', 'customerName', 'note',
+          'itemsSummary', 'status', 'createdAt',
+          'voidReason', 'voidedAt', 'relatedTxId'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.type is string && data.type.size() >= 1 && data.type.size() <= 20
+        && (
+          data.type == 'sale'
+          || data.type == 'restock'
+          || data.type == 'return'
+          || data.type == 'exchange'
+          || data.type == 'trade_in'
+        )
+        && (data.totalRevenue is int || data.totalRevenue is float) && data.totalRevenue >= -10000000000 && data.totalRevenue <= 10000000000
+        && (data.totalCost is int || data.totalCost is float) && data.totalCost >= -10000000000 && data.totalCost <= 10000000000
+        && (data.netProfit is int || data.netProfit is float) && data.netProfit >= -10000000000 && data.netProfit <= 10000000000
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 500
+        && data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 20
+        && (data.paymentMethod == 'cash' || data.paymentMethod == 'qr_bcel' || data.paymentMethod == 'transfer')
+        && data.customerName is string && data.customerName.size() <= 80
+        && data.note is string && data.note.size() <= 200
+        && data.itemsSummary is list && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 25
+        && data.itemsSummary[0] is string && data.itemsSummary[0].size() >= 1 && data.itemsSummary[0].size() <= 160
+        && data.status is string && data.status.size() >= 1 && data.status.size() <= 20
+        && (data.status == 'completed' || data.status == 'voided')
+        && (!('voidReason' in data) || (data.voidReason is string && data.voidReason.size() <= 200))
+        && (!('voidedAt' in data) || data.voidedAt is timestamp)
+        && (!('relatedTxId' in data) || (data.relatedTxId is string && data.relatedTxId.size() <= 128))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStocktakeSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'totalExpected', 'matchedCount', 'missingCount', 'surplusCount',
+          'missingImeis', 'surplusImeis', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'totalExpected', 'matchedCount', 'missingCount', 'surplusCount',
+          'missingImeis', 'surplusImeis', 'note', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.totalExpected is int && data.totalExpected >= 0 && data.totalExpected <= 100000
+        && data.matchedCount is int && data.matchedCount >= 0 && data.matchedCount <= 100000
+        && data.missingCount is int && data.missingCount >= 0 && data.missingCount <= 100000
+        && data.surplusCount is int && data.surplusCount >= 0 && data.surplusCount <= 100000
+        && data.missingImeis is list && data.missingImeis.size() <= 50
+        && (data.missingImeis.size() == 0 || (data.missingImeis[0] is string && data.missingImeis[0].size() <= 120))
+        && data.surplusImeis is list && data.surplusImeis.size() <= 50
+        && (data.surplusImeis.size() == 0 || (data.surplusImeis[0] is string && data.surplusImeis[0].size() <= 120))
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    function isValidShopSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'shopName', 'pinCode', 'autoLockMinutes',
+          'hapticEnabled', 'soundEnabled', 'hasSeededDemo',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shopName', 'pinCode', 'autoLockMinutes',
+          'hapticEnabled', 'soundEnabled', 'hasSeededDemo',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId)
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 80
+        && data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 6 && data.pinCode.matches('^[0-9]{4,6}$')
+        && data.autoLockMinutes is int && data.autoLockMinutes >= 1 && data.autoLockMinutes <= 60
+        && data.hapticEnabled is bool
+        && data.soundEnabled is bool
+        && data.hasSeededDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /products/{productId} ---
+    match /products/{productId} {
+      allow get: if isVerifiedUser()
+        && isValidId(productId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Stock Adjustment (Sale, Restock, Return/Exchange, Void, or Status Change)
+          incoming().diff(existing()).affectedKeys().hasOnly(['stockCount', 'updatedAt'])
+          ||
+          // Action: Restock or Trade-in with Cost/Sell Price Update
+          incoming().diff(existing()).affectedKeys().hasOnly(['stockCount', 'costPrice', 'sellPrice', 'updatedAt'])
+          ||
+          // Action: Per-Model Reorder Level Update
+          incoming().diff(existing()).affectedKeys().hasOnly(['lowStockThreshold', 'updatedAt'])
+          ||
+          // Action: Product Catalog Edit
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'brand', 'category', 'storage', 'color', 'costPrice', 'sellPrice', 'lowStockThreshold', 'imageUrl', 'sku', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(productId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /imei_units/{unitId} ---
+    match /imei_units/{unitId} {
+      allow get: if isVerifiedUser()
+        && isValidId(unitId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(unitId)
+        && isValidImeiUnit(incoming())
+        && incoming().status == 'in_stock'
+        && incoming().saleId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/products/$(incoming().productId))
+        && getAfter(/databases/$(database)/documents/products/$(incoming().productId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(unitId)
+        && isValidImeiUnit(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().productId == existing().productId
+        && incoming().imei == existing().imei
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Mark Unit Sold in POS or Exchange Transaction (from in_stock or reserved)
+          (
+            (existing().status == 'in_stock' || existing().status == 'reserved')
+            && incoming().status == 'sold'
+            && isValidId(incoming().saleId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'saleId', 'sellPrice', 'statusNote', 'reservedBy', 'reservedPhone', 'depositAmount', 'reservedUntil', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/transactions/$(incoming().saleId))
+          )
+          ||
+          // Action 2: Unsold Unit Lifecycle & Booking/Deposit Transition (in_stock <-> reserved <-> warranty_claim)
+          (
+            existing().saleId == ''
+            && incoming().saleId == ''
+            && (incoming().status == 'in_stock' || incoming().status == 'reserved' || incoming().status == 'warranty_claim')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'reservedBy', 'reservedPhone', 'depositAmount', 'reservedUntil', 'updatedAt'])
+          )
+          ||
+          // Action 3: Sold Unit Warranty Claim Intake & Resolution (sold <-> warranty_claim, keeping saleId immutable)
+          (
+            existing().saleId != ''
+            && incoming().saleId == existing().saleId
+            && (
+              (existing().status == 'sold' && incoming().status == 'warranty_claim')
+              || (existing().status == 'warranty_claim' && incoming().status == 'sold')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'updatedAt'])
+          )
+          ||
+          // Action 4: Update Pricing or Warranty Duration while Unsold
+          (
+            existing().saleId == ''
+            && incoming().status == existing().status
+            && incoming().saleId == existing().saleId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['costPrice', 'sellPrice', 'productName', 'warrantyMonths', 'updatedAt'])
+          )
+          ||
+          // Action 5: Return, Exchange, or Void Bill Restock (sold -> in_stock, clearing saleId)
+          (
+            existing().status == 'sold'
+            && existing().saleId != ''
+            && incoming().status == 'in_stock'
+            && incoming().saleId == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'saleId', 'statusNote', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(unitId)
+        && existing().ownerId == request.auth.uid
+        && existing().saleId == ''
+        && existing().status == 'in_stock';
+    }
+
+    // --- Collection: /stock_audit_logs/{logId} ---
+    match /stock_audit_logs/{logId} {
+      allow get: if isVerifiedUser()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidStockAuditLog(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/products/$(incoming().productId))
+        && getAfter(/databases/$(database)/documents/products/$(incoming().productId)).data.ownerId == request.auth.uid;
+
+      // Immutable audit trail
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Collection: /transactions/{txId} ---
+    match /transactions/{txId} {
+      allow get: if isVerifiedUser()
+        && isValidId(txId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidTransaction(incoming())
+        && incoming().status == 'completed'
+        && incoming().createdAt == request.time;
+
+      // Controlled Action: Void a completed sale bill (Terminal state lock: once voided, immutable forever)
+      allow update: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidTransaction(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && existing().type == 'sale'
+        && existing().status == 'completed'
+        && incoming().status == 'voided'
+        && incoming().createdAt == existing().createdAt
+        && ('voidReason' in incoming()) && incoming().voidReason.size() >= 1
+        && ('voidedAt' in incoming()) && incoming().voidedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'voidReason', 'voidedAt']);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /stocktake_sessions/{sessionId} ---
+    match /stocktake_sessions/{sessionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(sessionId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidStocktakeSession(incoming())
+        && incoming().createdAt == request.time;
+
+      // Immutable stocktake count report
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Collection: /shop_settings/{userId} ---
+    match /shop_settings/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidShopSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidShopSettings(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Security & Preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'pinCode', 'autoLockMinutes', 'hapticEnabled', 'soundEnabled', 'updatedAt'])
+          ||
+          // Action: Mark Demo Data Seeded
+          incoming().diff(existing()).affectedKeys().hasOnly(['hasSeededDemo', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+  }
+}

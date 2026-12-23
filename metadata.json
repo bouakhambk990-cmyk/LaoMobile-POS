@@ -1,0 +1,6 @@
+{
+  "name": "LaoMobile POS — ລະບົບຄັງສິນຄ້າ ແລະ ຂາຍໂທລະສັບ",
+  "description": "ລະບົບຈັດການຄັງສິນຄ້າ, ສະແກນ IMEI/Barcode, ໜ້າຂາຍ POS ແບບ Split-screen ແລະ ລາຍງານການເງິນສຳລັບຮ້ານຂາຍໂທລະສັບ.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
