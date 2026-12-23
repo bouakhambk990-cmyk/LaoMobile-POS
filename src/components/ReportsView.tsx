@@ -190,7 +190,7 @@ export function ReportsView({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `laomobile-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `yaimobile-report-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -231,7 +231,7 @@ export function ReportsView({
               <button
                 type="button"
                 onClick={onRequestOwnerPin}
-                className="text-xs font-semibold text-[#3B82F6] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-[var(--brand-text)] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Lock className="h-3 w-3" />
                 ສະເພາະເຈົ້າຂອງ (ໃສ່ PIN)
@@ -245,7 +245,7 @@ export function ReportsView({
           </p>
           {isOwnerMode ? (
             <>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#3B82F6]">
+              <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--brand-text)]">
                 {formatLAK(summary.netProfit)}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -260,7 +260,7 @@ export function ReportsView({
               <button
                 type="button"
                 onClick={onRequestOwnerPin}
-                className="text-xs font-semibold text-[#3B82F6] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-[var(--brand-text)] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Lock className="h-3 w-3" />
                 ສະເພາະເຈົ້າຂອງ (ໃສ່ PIN)
@@ -295,7 +295,7 @@ export function ReportsView({
             <button
               type="button"
               onClick={onExportPdf}
-              className="min-h-[40px] px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
             >
               <FileDown className="h-4 w-4" />
               ດາວໂຫຼດ PDF
@@ -312,7 +312,7 @@ export function ReportsView({
           </div>
         </div>
 
-        <div className="h-60 w-full">
+        <div className="h-56 sm:h-60 w-full min-w-0 overflow-hidden">
           {barData.length === 0 ? (
             <div className="h-full flex items-center justify-center text-sm text-slate-400">
               ຍັງບໍ່ມີຂໍ້ມູນສຳລັບສະແດງກຣາບ
@@ -350,16 +350,16 @@ export function ReportsView({
                   }}
                   contentStyle={{
                     borderRadius: '12px',
-                    border: '1px solid #334155',
-                    backgroundColor: '#0F172A',
-                    color: '#F8FAFC',
+                    border: '1px solid #297291',
+                    backgroundColor: '#112B49',
+                    color: '#F4F7FA',
                     fontSize: '12px',
                   }}
                 />
                 <Bar dataKey="revenue" fill="#22C55E" radius={[6, 6, 0, 0]} maxBarSize={32} />
                 {isOwnerMode && (
                   <>
-                    <Bar dataKey="profit" fill="#3B82F6" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                    <Bar dataKey="profit" fill="#3698B5" radius={[6, 6, 0, 0]} maxBarSize={32} />
                     <Bar dataKey="cost" fill="#F97316" radius={[6, 6, 0, 0]} maxBarSize={32} />
                   </>
                 )}
@@ -407,8 +407,105 @@ export function ReportsView({
             <p className="mt-2 text-sm text-slate-500">ຍັງບໍ່ມີປະຫວັດລາຍການໃນໝວດນີ້</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Card Layout (< 768px) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+              {filtered.map((tx) => {
+                const isVoided = tx.status === 'voided';
+                const isSale = tx.type === 'sale';
+                const isReturnExchange = tx.type === 'return' || tx.type === 'exchange';
+                const isOutflow = tx.type === 'restock' || tx.type === 'trade_in';
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => setSelectedTx(tx)}
+                    className={`w-full text-left p-4 space-y-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${
+                      isVoided ? 'bg-red-500/[0.03]' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                            isVoided
+                              ? 'bg-red-500/15 text-red-500'
+                              : isSale
+                              ? 'bg-[#22C55E]/15 text-[#22C55E]'
+                              : isReturnExchange
+                              ? 'bg-orange-500/15 text-[#F97316]'
+                              : 'bg-[#F97316]/15 text-[#F97316]'
+                          }`}
+                        >
+                          {isVoided ? (
+                            <Ban className="h-4 w-4" />
+                          ) : isSale ? (
+                            <ArrowUpRight className="h-4 w-4" />
+                          ) : isReturnExchange ? (
+                            <ArrowLeftRight className="h-4 w-4" />
+                          ) : (
+                            <ArrowDownLeft className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`font-bold text-xs truncate ${
+                              isVoided
+                                ? 'text-red-500 line-through'
+                                : 'text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            {getTransactionTypeLabel(tx.type)}
+                            {isVoided ? ' · VOID' : ''} · {tx.customerName || 'ທົ່ວໄປ'}
+                          </p>
+                          <p className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                            {formatDateTime(tx.createdAt)} · {getPaymentMethodLabel(tx.paymentMethod)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p
+                          className={`text-sm font-bold tabular-nums ${
+                            isVoided
+                              ? 'text-slate-400 line-through'
+                              : isOutflow
+                              ? 'text-[#EF4444]'
+                              : tx.totalRevenue >= 0
+                              ? 'text-[#22C55E]'
+                              : 'text-[#F97316]'
+                          }`}
+                        >
+                          {isOutflow
+                            ? isOwnerMode
+                              ? `-${formatLAK(tx.totalCost)}`
+                              : '•••'
+                            : `${tx.totalRevenue >= 0 ? '+' : ''}${formatLAK(tx.totalRevenue)}`}
+                        </p>
+                        {!isVoided && (isSale || isReturnExchange) && isOwnerMode && (
+                          <p className="text-[11px] tabular-nums text-[var(--brand-text)]">
+                            ກຳໄລ {tx.netProfit >= 0 ? '+' : ''}
+                            {formatLAK(tx.netProfit)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 truncate pl-10">
+                      {tx.itemsSummary[0]}
+                      {tx.itemsSummary.length > 1 ? ` (+${tx.itemsSummary.length - 1})` : ''}
+                    </p>
+                    {isVoided && tx.voidReason && (
+                      <p className="text-[11px] text-red-500 truncate pl-10">
+                        ເຫດຜົນ Void: {tx.voidReason}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table Layout (>= 768px) */}
+            <div className="hidden md:block overflow-x-auto scroll-x-touch">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-5">ວັນທີ / ເວລາ</th>
@@ -511,7 +608,7 @@ export function ReportsView({
                             : `${tx.totalRevenue >= 0 ? '+' : ''}${formatLAK(tx.totalRevenue)}`}
                         </p>
                         {!isVoided && (isSale || isReturnExchange) && isOwnerMode && (
-                          <p className="text-[11px] tabular-nums text-[#3B82F6]">
+                          <p className="text-[11px] tabular-nums text-[var(--brand-text)]">
                             ກຳໄລ {tx.netProfit >= 0 ? '+' : ''}
                             {formatLAK(tx.netProfit)}
                           </p>
@@ -523,6 +620,7 @@ export function ReportsView({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -533,7 +631,7 @@ export function ReportsView({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 pb-safe sm:pb-6 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Receipt className="h-5 w-5 text-blue-500" />
@@ -628,7 +726,7 @@ export function ReportsView({
                         invoiceId: selectedTx.id,
                       });
                     }}
-                    className="w-full min-h-[38px] px-3 rounded-xl bg-blue-500/10 hover:bg-blue-500/15 text-[#3B82F6] text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
+                    className="w-full min-h-[38px] px-3 rounded-xl bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
                   >
                     <span className="font-mono-num truncate">
                       {u.productName} · {u.imei}
@@ -663,7 +761,7 @@ export function ReportsView({
                       </div>
                       <div className="flex justify-between text-xs">
                         <span className="text-slate-500">ກຳໄລສຸດທິ</span>
-                        <span className="font-semibold tabular-nums text-[#3B82F6]">
+                        <span className="font-semibold tabular-nums text-[var(--brand-text)]">
                           {selectedTx.netProfit >= 0 ? '+' : ''}
                           {formatLAK(selectedTx.netProfit)}
                         </span>

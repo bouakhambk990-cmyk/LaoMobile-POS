@@ -3,7 +3,6 @@ import {
   Download,
   FileDown,
   ShieldCheck,
-  Smartphone,
   X,
 } from 'lucide-react';
 import type { ImeiUnit, Product } from '../types';
@@ -118,21 +117,49 @@ export function WarrantyCardModal({
       ctx.strokeStyle = '#E2E8F0';
       ctx.stroke();
 
-      // Top Header Banner
+      // Top Header Banner (Logo Navy / Ocean Teal + Metallic Gold Stripe)
       ctx.save();
       drawRoundedRect(ctx, 48, 48, W - 96, 230, 36);
       ctx.clip();
-      ctx.fillStyle = isReserved ? '#1E3A8A' : '#0F172A';
+      ctx.fillStyle = isReserved ? '#1A4F6D' : '#112B49';
       ctx.fillRect(48, 48, W - 96, 230);
+      ctx.fillStyle = '#E3B85B';
+      ctx.fillRect(48, 270, W - 96, 8);
       ctx.restore();
 
-      // Accent top rule
-      ctx.fillStyle = isReserved ? '#3B82F6' : '#22C55E';
-      ctx.fillRect(96, 110, 8, 96);
+      // Load circular brand logo (fallback to accent rule if unavailable)
+      let logoLoaded = false;
+      try {
+        const logoImg = new Image();
+        logoImg.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve, reject) => {
+          logoImg.onload = () => resolve();
+          logoImg.onerror = () => reject(new Error('logo load failed'));
+          logoImg.src = '/brand-logo.png';
+        });
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(150, 163, 56, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(logoImg, 94, 107, 112, 112);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(150, 163, 58, 0, Math.PI * 2);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#E3B85B';
+        ctx.stroke();
+        logoLoaded = true;
+      } catch {
+        ctx.fillStyle = isReserved ? '#54ADC6' : '#E3B85B';
+        ctx.fillRect(96, 110, 8, 96);
+      }
 
-      ctx.fillStyle = '#FFFFFF';
+      const textX = logoLoaded ? 228 : 128;
+
+      ctx.fillStyle = '#E3B85B';
       ctx.font = `700 44px ${laoFont}`;
-      ctx.fillText(shopName, 128, 152);
+      ctx.fillText(shopName, textX, 152);
 
       ctx.fillStyle = '#CBD5E1';
       ctx.font = `500 28px ${laoFont}`;
@@ -140,7 +167,7 @@ export function WarrantyCardModal({
         isReserved
           ? 'ໃບຢັ້ງຢືນການຈອງ / ມັດຈຳເຄື່ອງ'
           : 'ໃບຮັບປະກັນສິນຄ້າຢ່າງເປັນທາງການ',
-        128,
+        textX,
         200
       );
 
@@ -168,7 +195,7 @@ export function WarrantyCardModal({
       ctx.font = `600 22px ${laoFont}`;
       ctx.fillText('ໝາຍເລກເຄື່ອງ (IMEI / Serial Number)', 136, 368);
 
-      ctx.fillStyle = '#0F172A';
+      ctx.fillStyle = '#112B49';
       ctx.font = `700 48px ${monoFont}`;
       ctx.fillText(unit.imei, 136, 430);
 
@@ -179,7 +206,7 @@ export function WarrantyCardModal({
         const bw = bar.w * 4.2;
         if (bx + bw > maxBx) break;
         if (bar.dark) {
-          ctx.fillStyle = '#0F172A';
+          ctx.fillStyle = '#112B49';
           ctx.fillRect(bx, 456, bw, 62);
         }
         bx += bw;
@@ -187,7 +214,7 @@ export function WarrantyCardModal({
 
       // Details Grid
       let y = 610;
-      const drawRow = (label: string, value: string, valueColor = '#0F172A') => {
+      const drawRow = (label: string, value: string, valueColor = '#112B49') => {
         ctx.fillStyle = '#64748B';
         ctx.font = `500 26px ${laoFont}`;
         ctx.fillText(label, 96, y);
@@ -221,15 +248,15 @@ export function WarrantyCardModal({
       );
       drawRow('ຊື່ລູກຄ້າ', customerDisplay);
       drawRow('ເບີໂທຕິດຕໍ່', phoneDisplay);
-      drawRow('ລາຄາຂາຍ', formatLAK(unit.sellPrice), '#0F172A');
+      drawRow('ລາຄາຂາຍ', formatLAK(unit.sellPrice), '#112B49');
 
       if (isReserved) {
-        drawRow('ຍອດເງິນມັດຈຳແລ້ວ', formatLAK(deposit), '#2563EB');
-        drawRow('ຍອດຄ້າງຊຳລະຕອນຮັບເຄື່ອງ', formatLAK(balanceDue), '#EA580C');
+        drawRow('ຍອດເງິນມັດຈຳແລ້ວ', formatLAK(deposit), '#1A4F6D');
+        drawRow('ຍອດຄ້າງຊຳລະຕອນຮັບເຄື່ອງ', formatLAK(balanceDue), '#C26A18');
         drawRow('ກຳນົດມາຮັບເຄື່ອງ', unit.reservedUntil || 'ຕາມນັດໝາຍ');
       } else {
         drawRow('ໄລຍະຮັບປະກັນ', `${warrantyMonths} ເດືອນ`, '#16A34A');
-        drawRow('ວັນໝົດອາຍຸຮັບປະກັນ', expiryText, '#2563EB');
+        drawRow('ວັນໝົດອາຍຸຮັບປະກັນ', expiryText, '#1A4F6D');
       }
 
       // Warranty / Booking Terms Box
@@ -274,44 +301,42 @@ export function WarrantyCardModal({
       aria-modal="true"
       aria-label="ໃບຮັບປະກັນ ແລະ ໃບຈອງເຄື່ອງ"
     >
-      <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
         {/* Top Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-[#22C55E]" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ShieldCheck className="h-5 w-5 text-[#22C55E] shrink-0" />
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
               {isReserved ? 'ໃບຢັ້ງຢືນການຈອງ / ມັດຈຳ' : 'ໃບຮັບປະກັນສິນຄ້າ (Warranty Card)'}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Certificate Live Preview */}
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white text-slate-900 shadow-sm">
-            {/* Dark Banner */}
+            {/* Brand Navy Banner with Gold Accent Stripe */}
             <div
-              className={`px-5 py-4 text-white flex items-center justify-between gap-3 ${
-                isReserved ? 'bg-blue-900' : 'bg-slate-900'
+              className={`px-5 py-4 text-white border-b-4 border-[#E3B85B] flex items-center justify-between gap-3 ${
+                isReserved ? 'bg-[#1A4F6D]' : 'bg-[#112B49]'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    isReserved ? 'bg-blue-500' : 'bg-[#22C55E]'
-                  }`}
-                >
-                  <Smartphone className="h-5 w-5 text-white" />
-                </div>
+                <img
+                  src="/brand-logo.png"
+                  alt={shopName}
+                  className="h-10 w-10 rounded-full object-cover shrink-0 ring-2 ring-[#E3B85B]/80"
+                />
                 <div className="min-w-0">
-                  <p className="text-sm font-bold truncate">{shopName}</p>
-                  <p className="text-[11px] text-slate-300">
+                  <p className="text-sm font-bold text-[#E3B85B] truncate">{shopName}</p>
+                  <p className="text-[11px] text-slate-200">
                     {isReserved ? 'ໃບຢັ້ງຢືນການຈອງ / ມັດຈຳເຄື່ອງ' : 'ໃບຮັບປະກັນສິນຄ້າຢ່າງເປັນທາງການ'}
                   </p>
                 </div>
@@ -384,7 +409,7 @@ export function WarrantyCardModal({
                 <>
                   <div className="flex justify-between gap-3">
                     <span className="text-slate-500">ຍອດເງິນມັດຈຳແລ້ວ</span>
-                    <span className="font-bold tabular-nums text-[#3B82F6]">
+                    <span className="font-bold tabular-nums text-[var(--brand-text)]">
                       {formatLAK(deposit)}
                     </span>
                   </div>
@@ -411,7 +436,7 @@ export function WarrantyCardModal({
                   </div>
                   <div className="flex justify-between gap-3">
                     <span className="text-slate-500">ໝົດອາຍຸຮັບປະກັນ</span>
-                    <span className="font-mono-num font-bold text-[#3B82F6]">{expiryText}</span>
+                    <span className="font-mono-num font-bold text-[var(--brand-text)]">{expiryText}</span>
                   </div>
                 </>
               )}
@@ -430,23 +455,23 @@ export function WarrantyCardModal({
         </div>
 
         {/* Export Actions Footer */}
-        <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2.5">
+        <div className="px-4 sm:px-5 py-4 pb-safe sm:pb-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-2 sm:gap-2.5">
           <button
             type="button"
             disabled={exportingPng}
             onClick={handleDownloadPng}
-            className="min-h-[46px] px-4 rounded-xl bg-[#22C55E] hover:bg-green-600 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[46px] min-w-0 px-2.5 sm:px-4 rounded-xl bg-[#22C55E] hover:bg-green-600 disabled:opacity-50 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer"
           >
-            <Download className="h-4 w-4" />
-            {exportingPng ? 'ກຳລັງສ້າງ...' : 'ດາວໂຫຼດ PNG'}
+            <Download className="h-4 w-4 shrink-0" />
+            <span className="truncate">{exportingPng ? 'ກຳລັງສ້າງ...' : 'ດາວໂຫຼດ PNG'}</span>
           </button>
           <button
             type="button"
             onClick={() => onPrintPdf(data)}
-            className="min-h-[46px] px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[46px] min-w-0 px-2.5 sm:px-4 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer"
           >
-            <FileDown className="h-4 w-4" />
-            ພິມ / ບັນທຶກ PDF
+            <FileDown className="h-4 w-4 shrink-0" />
+            <span className="truncate">ພິມ / ບັນທຶກ PDF</span>
           </button>
         </div>
       </div>

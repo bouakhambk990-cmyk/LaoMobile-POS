@@ -50,15 +50,22 @@ export function PrintablePdfReport({
 
     return (
       <div className="print-only hidden bg-white text-slate-900 p-8 max-w-2xl mx-auto">
-        <div className="border-2 border-slate-900 rounded-2xl overflow-hidden">
-          <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold">{shopName}</h1>
-              <p className="text-sm text-slate-300 mt-0.5">
-                {isReserved
-                  ? 'ໃບຢັ້ງຢືນການຈອງ / ມັດຈຳເຄື່ອງ'
-                  : 'ໃບຮັບປະກັນສິນຄ້າຢ່າງເປັນທາງການ (Warranty Certificate)'}
-              </p>
+        <div className="border-2 border-[#112B49] rounded-2xl overflow-hidden">
+          <div className="bg-[#112B49] border-b-4 border-[#E3B85B] text-white px-6 py-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <img
+                src="/brand-logo.png"
+                alt={shopName}
+                className="h-14 w-14 rounded-full object-cover shrink-0 ring-2 ring-[#E3B85B]"
+              />
+              <div>
+                <h1 className="text-2xl font-bold text-[#E3B85B]">{shopName}</h1>
+                <p className="text-sm text-slate-300 mt-0.5">
+                  {isReserved
+                    ? 'ໃບຢັ້ງຢືນການຈອງ / ມັດຈຳເຄື່ອງ'
+                    : 'ໃບຮັບປະກັນສິນຄ້າຢ່າງເປັນທາງການ (Warranty Certificate)'}
+                </p>
+              </div>
             </div>
             <div className="text-right text-xs text-slate-300">
               <p>ວັນທີພິມ: {todayStr}</p>
@@ -192,12 +199,19 @@ export function PrintablePdfReport({
 
   return (
     <div className="print-only hidden bg-white text-slate-900 p-8">
-      <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
-        <div>
-          <h1 className="text-2xl font-bold">{shopName}</h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            ບົດສະຫຼຸບລາຍຮັບ-ລາຍຈ່າຍ ແລະ ສະຖານະຄັງສິນຄ້າ
-          </p>
+      <div className="flex items-start justify-between border-b-4 border-[#112B49] pb-4">
+        <div className="flex items-center gap-3.5">
+          <img
+            src="/brand-logo.png"
+            alt={shopName}
+            className="h-12 w-12 rounded-full object-cover shrink-0 ring-2 ring-[#E3B85B]"
+          />
+          <div>
+            <h1 className="text-2xl font-bold text-[#112B49]">{shopName}</h1>
+            <p className="text-sm text-slate-600 mt-0.5">
+              ບົດສະຫຼຸບລາຍຮັບ-ລາຍຈ່າຍ ແລະ ສະຖານະຄັງສິນຄ້າ
+            </p>
+          </div>
         </div>
         <div className="text-right text-xs text-slate-600">
           <p>ວັນທີພິມລາຍງານ: {todayStr}</p>

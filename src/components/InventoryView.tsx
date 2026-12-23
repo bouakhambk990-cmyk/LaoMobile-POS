@@ -703,7 +703,7 @@ export function InventoryView({
     <div className="space-y-6">
       {/* Top Sub-View Switcher: Inventory Catalog vs Stocktake vs Real-Time Audit Log */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start overflow-x-auto max-w-full">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start overflow-x-auto scroll-x-touch max-w-full">
           <button
             type="button"
             onClick={() => setSubView('catalog')}
@@ -757,7 +757,7 @@ export function InventoryView({
             onClick={() => setWarrantyModalState({ open: true, unit: null })}
             className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 text-slate-800 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <ShieldCheck className="h-4 w-4 text-[#3B82F6]" />
+            <ShieldCheck className="h-4 w-4 text-[var(--brand-text)]" />
             ກວດ IMEI · ຈອງ {reservedTotal} · ເຄລມ {claimTotal}
           </button>
           {products.length > 0 && (
@@ -803,7 +803,7 @@ export function InventoryView({
                 <button
                   type="button"
                   onClick={() => setQuickRestockScannerOpen(true)}
-                  className="min-h-[46px] px-5 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[46px] px-5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Camera className="h-4.5 w-4.5" />
                   ສະແກນບາໂຄດຮັບເຂົ້າ
@@ -820,7 +820,7 @@ export function InventoryView({
             </div>
 
             {/* Status Filter Tabs (Green = Sufficient, Yellow = Low, Red = Out) */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex items-center gap-2 overflow-x-auto scroll-x-touch pb-1 sm:pb-0">
               {(
                 [
                   { id: 'all', label: `ທັງໝົດ (${products.length})`, dot: 'bg-slate-400' },
@@ -852,7 +852,7 @@ export function InventoryView({
           {/* Empty State or Minimalist Big-Number Card Grid */}
           {products.length === 0 ? (
             <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center max-w-xl mx-auto">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-500">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-blue-500">
                 <Smartphone className="h-7 w-7" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -918,7 +918,7 @@ export function InventoryView({
                 return (
                   <div
                     key={product.id}
-                    className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col"
+                    className="min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col"
                   >
                     <div className="aspect-[4/3] bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <ProductImage
@@ -972,7 +972,7 @@ export function InventoryView({
                             setReorderProduct(product);
                             setReorderValue(String(product.lowStockThreshold));
                           }}
-                          className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 hover:text-[var(--brand-text)] dark:hover:text-blue-400 transition-colors cursor-pointer"
                           title="ຕັ້ງຄ່າຈຸດເຕືອນໃກ້ໝົດສະເພາະລຸ້ນນີ້"
                         >
                           <BellRing className="h-3.5 w-3.5" />
@@ -980,7 +980,7 @@ export function InventoryView({
                         </button>
                         <div className="flex items-center gap-2 tabular-nums">
                           {reservedCount > 0 && (
-                            <span className="text-[#3B82F6] font-semibold">
+                            <span className="text-[var(--brand-text)] font-semibold">
                               ຈອງ {reservedCount}
                             </span>
                           )}
@@ -997,10 +997,10 @@ export function InventoryView({
                         <button
                           type="button"
                           onClick={() => openRestockForProduct(product)}
-                          className="min-h-[40px] rounded-xl bg-blue-500/10 hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                         >
-                          <PackagePlus className="h-3.5 w-3.5" />
-                          ຮັບເຂົ້າ
+                          <PackagePlus className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">ຮັບເຂົ້າ</span>
                         </button>
                         <button
                           type="button"
@@ -1008,10 +1008,10 @@ export function InventoryView({
                             setInspectStatusFilter('all');
                             setInspectProduct(product);
                           }}
-                          className="min-h-[40px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                         >
-                          <Barcode className="h-3.5 w-3.5" />
-                          IMEI
+                          <Barcode className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">IMEI</span>
                         </button>
                         <button
                           type="button"
@@ -1019,10 +1019,10 @@ export function InventoryView({
                             setAdjustmentProductId(product.id);
                             setAdjustmentModalOpen(true);
                           }}
-                          className="min-h-[40px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          className="min-h-[40px] min-w-0 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                         >
-                          <ClipboardEdit className="h-3.5 w-3.5" />
-                          ປັບຍອດ
+                          <ClipboardEdit className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">ປັບຍອດ</span>
                         </button>
                       </div>
                     </div>
@@ -1048,7 +1048,7 @@ export function InventoryView({
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto">
+              <div className="flex items-center gap-1.5 overflow-x-auto scroll-x-touch pb-1 sm:pb-0">
                 {(
                   [
                     { id: 'all', label: 'ທັງໝົດ' },
@@ -1083,76 +1083,29 @@ export function InventoryView({
               ຍັງບໍ່ມີປະຫວັດການເຄື່ອນໄຫວໃນໝວດນີ້
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    <th className="py-3 px-4">ວັນທີ / ເວລາ</th>
-                    <th className="py-3 px-4">ລາຍການ</th>
-                    <th className="py-3 px-4">ສິນຄ້າ & IMEI</th>
-                    <th className="py-3 px-4">ເຫດຜົນ & ຕົ້ນທຶນລັອດ</th>
-                    <th className="py-3 px-4 text-right">ຍອດປ່ຽນແປງ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                  {filteredAuditLogs.map((log) => {
-                    const matchedUnit = log.unitId
-                      ? imeiUnits.find((u) => u.id === log.unitId)
-                      : log.imei
-                      ? imeiUnits.find((u) => u.imei === log.imei)
-                      : undefined;
+            <>
+              {/* Mobile Card List (< 768px) */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredAuditLogs.map((log) => {
+                  const matchedUnit = log.unitId
+                    ? imeiUnits.find((u) => u.id === log.unitId)
+                    : log.imei
+                    ? imeiUnits.find((u) => u.imei === log.imei)
+                    : undefined;
 
-                    return (
-                      <tr
-                        key={log.id}
-                        className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
-                      >
-                        <td className="py-3 px-4 font-mono-num text-slate-500 whitespace-nowrap">
-                          {formatDateTime(log.createdAt)}
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
-                          {getAuditActionLabel(log.action)}
-                          {log.lotCode && (
-                            <span className="block font-mono-num text-[11px] font-normal text-blue-500">
-                              {log.lotCode}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">
-                            {log.productName}
+                  return (
+                    <div key={log.id} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-slate-900 dark:text-slate-100">
+                            {getAuditActionLabel(log.action)}
                           </p>
-                          {log.imei && (
-                            <div className="mt-0.5 flex items-center gap-2">
-                              <span className="font-mono-num text-slate-500">{log.imei}</span>
-                              {matchedUnit && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setWarrantyModalState({ open: true, unit: matchedUnit })
-                                  }
-                                  className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
-                                >
-                                  ເບິ່ງປະກັນ
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs">
-                          <p className="text-slate-700 dark:text-slate-300">{log.reason}</p>
-                          {log.costLak > 0 && log.currency && isOwnerMode && (
-                            <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
-                              ຕົ້ນທຶນ: {formatLAK(log.costLak)}
-                              {log.currency !== 'LAK' &&
-                                ` (${formatMoney(
-                                  log.originalCost,
-                                  log.currency as LotCurrency
-                                )} · ອັດຕາ ${log.exchangeRate})`}
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right font-bold tabular-nums whitespace-nowrap">
+                          <p className="text-[11px] font-mono-num text-slate-500 mt-0.5">
+                            {formatDateTime(log.createdAt)}
+                            {log.lotCode ? ` · ${log.lotCode}` : ''}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-bold tabular-nums text-sm">
                           {log.quantityDelta > 0 ? (
                             <span className="text-[#22C55E]">+{log.quantityDelta}</span>
                           ) : log.quantityDelta < 0 ? (
@@ -1160,13 +1113,135 @@ export function InventoryView({
                           ) : (
                             <span className="text-slate-400">0</span>
                           )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-800 dark:text-slate-200 break-words">
+                          {log.productName}
+                        </p>
+                        {log.imei && (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                            <span className="font-mono-num text-slate-500 break-all">
+                              {log.imei}
+                            </span>
+                            {matchedUnit && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setWarrantyModalState({ open: true, unit: matchedUnit })
+                                }
+                                className="text-[var(--brand-text)] hover:underline font-semibold cursor-pointer"
+                              >
+                                ເບິ່ງປະກັນ
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="text-slate-600 dark:text-slate-300 break-words">{log.reason}</p>
+                      {log.costLak > 0 && log.currency && isOwnerMode && (
+                        <p className="text-[11px] tabular-nums text-slate-500">
+                          ຕົ້ນທຶນ: {formatLAK(log.costLak)}
+                          {log.currency !== 'LAK' &&
+                            ` (${formatMoney(
+                              log.originalCost,
+                              log.currency as LotCurrency
+                            )} · ອັດຕາ ${log.exchangeRate})`}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Tablet/Desktop Table (>= 768px) */}
+              <div className="hidden md:block overflow-x-auto scroll-x-touch">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <th className="py-3 px-4">ວັນທີ / ເວລາ</th>
+                      <th className="py-3 px-4">ລາຍການ</th>
+                      <th className="py-3 px-4">ສິນຄ້າ & IMEI</th>
+                      <th className="py-3 px-4">ເຫດຜົນ & ຕົ້ນທຶນລັອດ</th>
+                      <th className="py-3 px-4 text-right">ຍອດປ່ຽນແປງ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                    {filteredAuditLogs.map((log) => {
+                      const matchedUnit = log.unitId
+                        ? imeiUnits.find((u) => u.id === log.unitId)
+                        : log.imei
+                        ? imeiUnits.find((u) => u.imei === log.imei)
+                        : undefined;
+
+                      return (
+                        <tr
+                          key={log.id}
+                          className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                        >
+                          <td className="py-3 px-4 font-mono-num text-slate-500 whitespace-nowrap">
+                            {formatDateTime(log.createdAt)}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
+                            {getAuditActionLabel(log.action)}
+                            {log.lotCode && (
+                              <span className="block font-mono-num text-[11px] font-normal text-blue-500">
+                                {log.lotCode}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <p className="font-semibold text-slate-900 dark:text-slate-100">
+                              {log.productName}
+                            </p>
+                            {log.imei && (
+                              <div className="mt-0.5 flex items-center gap-2">
+                                <span className="font-mono-num text-slate-500">{log.imei}</span>
+                                {matchedUnit && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setWarrantyModalState({ open: true, unit: matchedUnit })
+                                    }
+                                    className="text-[var(--brand-text)] hover:underline font-semibold cursor-pointer"
+                                  >
+                                    ເບິ່ງປະກັນ
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 max-w-xs">
+                            <p className="text-slate-700 dark:text-slate-300">{log.reason}</p>
+                            {log.costLak > 0 && log.currency && isOwnerMode && (
+                              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+                                ຕົ້ນທຶນ: {formatLAK(log.costLak)}
+                                {log.currency !== 'LAK' &&
+                                  ` (${formatMoney(
+                                    log.originalCost,
+                                    log.currency as LotCurrency
+                                  )} · ອັດຕາ ${log.exchangeRate})`}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right font-bold tabular-nums whitespace-nowrap">
+                            {log.quantityDelta > 0 ? (
+                              <span className="text-[#22C55E]">+{log.quantityDelta}</span>
+                            ) : log.quantityDelta < 0 ? (
+                              <span className="text-[#EF4444]">{log.quantityDelta}</span>
+                            ) : (
+                              <span className="text-slate-400">0</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -1238,7 +1313,7 @@ export function InventoryView({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[88vh] flex flex-col">
+          <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[90dvh] flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
               <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -1258,7 +1333,7 @@ export function InventoryView({
             </div>
 
             {/* 4-State Lifecycle Filter Bar */}
-            <div className="px-5 pt-3 flex items-center gap-1.5 overflow-x-auto">
+            <div className="px-4 sm:px-5 pt-3 flex items-center gap-1.5 overflow-x-auto scroll-x-touch">
               {(
                 [
                   { id: 'all', label: 'ທັງໝົດ' },
@@ -1283,7 +1358,7 @@ export function InventoryView({
               ))}
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-3">
+            <div className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-3">
               {inspectedUnits.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-6">
                   ບໍ່ມີເລກ IMEI ໃນສະຖານະນີ້
@@ -1295,11 +1370,11 @@ export function InventoryView({
                     return (
                       <div
                         key={unit.id}
-                        className="px-4 py-3 flex items-center justify-between gap-3 bg-white dark:bg-slate-900"
+                        className="px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-slate-900"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100">
+                            <p className="text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 break-all">
                               {unit.imei}
                             </p>
                             <span
@@ -1315,7 +1390,7 @@ export function InventoryView({
                             )}
                           </div>
                           {unit.status === 'reserved' && unit.reservedBy && (
-                            <p className="mt-0.5 text-xs text-blue-600 dark:text-blue-400 font-medium">
+                            <p className="mt-0.5 text-xs text-[var(--brand-text)] font-medium">
                               ຈອງໂດຍ {unit.reservedBy}
                               {unit.depositAmount ? ` · ມັດຈຳ ${formatLAK(unit.depositAmount)}` : ''}
                             </p>
@@ -1365,7 +1440,7 @@ export function InventoryView({
                             onClick={() =>
                               setWarrantyModalState({ open: true, unit })
                             }
-                            className="min-h-[34px] px-2.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="min-h-[34px] px-2.5 rounded-lg bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                             title="ເບິ່ງປະຫວັດປະກັນ / ຈອງມັດຈຳ / ສົ່ງເຄລມ"
                           >
                             <ShieldCheck className="h-3.5 w-3.5" />
@@ -1409,9 +1484,9 @@ export function InventoryView({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 pr-2">
                 {restockMode === 'new'
                   ? 'ເພີ່ມລຸ້ນໂທລະສັບໃໝ່ & ຮັບເຂົ້າແບບລັອດ'
                   : 'ຮັບສິນຄ້າເຂົ້າຄັງແບບລັອດ (LAK / THB / USD)'}
@@ -1419,13 +1494,13 @@ export function InventoryView({
               <button
                 type="button"
                 onClick={() => setRestockModalOpen(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveRestock} className="p-5 overflow-y-auto space-y-4">
+            <form onSubmit={handleSaveRestock} className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-4">
               {products.length > 0 && (
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
                   <button
@@ -1510,7 +1585,7 @@ export function InventoryView({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                       <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                         ປະເພດ
@@ -1584,7 +1659,7 @@ export function InventoryView({
                     <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                       ເລືອກຮູບພາບຕົວຢ່າງ
                     </label>
-                    <div className="grid grid-cols-6 gap-2">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                       {PRODUCT_STUDIO_IMAGES.map((img) => (
                         <button
                           key={img.url}
@@ -1612,7 +1687,7 @@ export function InventoryView({
 
               {/* Batch Lot Currency & Cost Section (LAK / THB / USD) */}
               <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     ຕົ້ນທຶນລັອດນຳເຂົ້າ & ສະກຸນເງິນ
                   </span>
@@ -1751,7 +1826,7 @@ export function InventoryView({
 
               {/* IMEI Scanner & Manual Entry Section */}
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     ລາຍການເລກ IMEI ໃນລັອດນີ້ ({capturedImeis.length} ເຄື່ອງ)
                   </label>
@@ -1773,7 +1848,7 @@ export function InventoryView({
                     <button
                       type="button"
                       onClick={() => setScannerOpen(true)}
-                      className="min-h-[34px] px-3 rounded-lg bg-[#3B82F6] hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[34px] px-3 rounded-lg bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <ScanBarcode className="h-3.5 w-3.5" />
                       ເປີດກ້ອງສະແກນ
@@ -1800,7 +1875,7 @@ export function InventoryView({
                     }}
                     placeholder="ພິມເລກ IMEI 15 ຫຼັກ ແລ້ວກົດເພີ່ມ (ກວດຊ້ຳອັດຕະໂນມັດ)..."
                     maxLength={VALIDATION_CONSTRAINTS.IMEI_MAX}
-                    className="flex-1 min-h-[42px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans"
+                    className="flex-1 min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans"
                   />
                   <button
                     type="button"

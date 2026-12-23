@@ -270,18 +270,18 @@ export function ImeiWarrantyModal({
       aria-modal="true"
       aria-label="ກວດສອບປະຫວັດຮັບປະກັນ ແລະ ເຄລມ IMEI"
     >
-      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/12 text-[#3B82F6]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 ປະຫວັດຮັບປະກັນ · ຈອງມັດຈຳ · ເຄລມ IMEI
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 ກວດສະພາບເຄື່ອງ, ອອກໃບຮັບປະກັນ PNG/PDF ແລະ ບັນທຶກການຈອງ/ເຄລມ
               </p>
             </div>
@@ -289,13 +289,13 @@ export function ImeiWarrantyModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-5">
+        <div className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-5">
           {/* Direct IMEI Lookup Mode (if no unit selected yet) */}
           {!activeUnit ? (
             <div className="space-y-3">
@@ -415,7 +415,7 @@ export function ImeiWarrantyModal({
                       <button
                         type="button"
                         onClick={onRequestOwnerPin}
-                        className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B82F6] hover:underline cursor-pointer"
+                        className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-text)] hover:underline cursor-pointer"
                       >
                         <Lock className="h-3 w-3" />
                         ສະເພາະເຈົ້າຂອງ (ໃສ່ PIN)
@@ -437,8 +437,8 @@ export function ImeiWarrantyModal({
 
                 {/* Reservation / Deposit Details Box */}
                 {activeUnit.status === 'reserved' && (
-                  <div className="rounded-xl bg-blue-500/8 border border-blue-500/20 p-3 space-y-1.5 text-xs">
-                    <p className="font-bold text-[#3B82F6] flex items-center gap-1.5">
+                  <div className="rounded-xl bg-[var(--brand-soft)] border border-[var(--brand-primary)]/20 p-3 space-y-1.5 text-xs">
+                    <p className="font-bold text-[var(--brand-text)] flex items-center gap-1.5">
                       <CalendarClock className="h-3.5 w-3.5" />
                       ຂໍ້ມູນການຈອງ & ມັດຈຳ
                     </p>
@@ -457,7 +457,7 @@ export function ImeiWarrantyModal({
                       </div>
                       <div>
                         <span className="text-slate-500">ມັດຈຳແລ້ວ: </span>
-                        <span className="font-bold tabular-nums text-[#3B82F6]">
+                        <span className="font-bold tabular-nums text-[var(--brand-text)]">
                           {formatLAK(activeUnit.depositAmount || 0)}
                         </span>
                       </div>
@@ -505,7 +505,7 @@ export function ImeiWarrantyModal({
                     {activeUnit.sellerName && (
                       <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
                         <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-semibold">
-                          <UserCheck className="h-3 w-3 text-[#3B82F6]" />
+                          <UserCheck className="h-3 w-3 text-[var(--brand-text)]" />
                           ຜູ້ຂາຍ: {activeUnit.sellerName}
                         </span>
                         {activeUnit.sellerPhone && <span>ໂທ: {activeUnit.sellerPhone}</span>}
@@ -530,7 +530,7 @@ export function ImeiWarrantyModal({
                       setTargetStatus('');
                       setReason('');
                     }}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[var(--brand-text)] hover:underline cursor-pointer"
                   >
                     ← ຄົ້ນຫາເລກ IMEI ອື່ນ
                   </button>
@@ -570,7 +570,7 @@ export function ImeiWarrantyModal({
                 {targetStatus && (
                   <div className="space-y-2.5 pt-1">
                     {targetStatus === 'reserved' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl bg-blue-500/5 border border-blue-500/20 p-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl bg-blue-500/5 border border-[var(--brand-primary)]/20 p-3">
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                             ຊື່ລູກຄ້າທີ່ຈອງ *

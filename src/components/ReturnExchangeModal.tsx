@@ -440,18 +440,18 @@ export function ReturnExchangeModal({
       aria-modal="true"
       aria-label="ຄືນສິນຄ້າ ປ່ຽນເຄື່ອງ ແລະ ຍົກເລີກບິນ"
     >
-      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/12 text-[#F97316]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/12 text-[#F97316]">
               <ArrowLeftRight className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 ຄືນສິນຄ້າ · ປ່ຽນເຄື່ອງ · Void ບິນ
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 ປັບສະຖານະ IMEI, ສະຕັອກ ແລະ ຍອດການເງິນຄືນອັດຕະໂນມັດ
               </p>
             </div>
@@ -459,29 +459,29 @@ export function ReturnExchangeModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-4">
           {/* 3-Mode Segmented Control */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => {
                 setMode('return');
                 setError('');
               }}
-              className={`min-h-[40px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`min-h-[40px] min-w-0 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'return'
                   ? 'bg-white dark:bg-slate-900 text-[#F97316] shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              ຄືນສິນຄ້າ
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">ຄືນສິນຄ້າ</span>
             </button>
             <button
               type="button"
@@ -489,14 +489,14 @@ export function ReturnExchangeModal({
                 setMode('exchange');
                 setError('');
               }}
-              className={`min-h-[40px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`min-h-[40px] min-w-0 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'exchange'
-                  ? 'bg-white dark:bg-slate-900 text-[#3B82F6] shadow-sm'
+                  ? 'bg-white dark:bg-slate-900 text-[var(--brand-text)] shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              ປ່ຽນເຄື່ອງ
+              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">ປ່ຽນເຄື່ອງ</span>
             </button>
             <button
               type="button"
@@ -504,14 +504,14 @@ export function ReturnExchangeModal({
                 setMode('void');
                 setError('');
               }}
-              className={`min-h-[40px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`min-h-[40px] min-w-0 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'void'
                   ? 'bg-white dark:bg-slate-900 text-[#EF4444] shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              <Ban className="h-3.5 w-3.5" />
-              Void ບິນ
+              <Ban className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Void ບິນ</span>
             </button>
           </div>
 
@@ -546,7 +546,7 @@ export function ReturnExchangeModal({
           {mode === 'void' ? (
             <div className="space-y-3">
               {!isOwnerMode && (
-                <div className="rounded-xl bg-red-500/10 border border-red-500/20 p-3.5 flex items-center justify-between gap-3">
+                <div className="rounded-xl bg-red-500/10 border border-red-500/20 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                   <div className="text-xs text-red-600 dark:text-red-400">
                     <p className="font-bold">ການ Void ບິນສະຫງວນໄວ້ສະເພາະເຈົ້າຂອງຮ້ານ</p>
                     <p className="mt-0.5">ກະລຸນາປ້ອນ PIN ເຈົ້າຂອງຮ້ານກ່ອນດຳເນີນການ</p>
@@ -630,7 +630,7 @@ export function ReturnExchangeModal({
                     <button
                       type="button"
                       onClick={() => setScannerOpen(true)}
-                      className="text-xs font-semibold text-[#3B82F6] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-[var(--brand-text)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ScanBarcode className="h-3.5 w-3.5" />
                       ສະແກນ IMEI ໃໝ່
@@ -650,7 +650,7 @@ export function ReturnExchangeModal({
                   </select>
 
                   {returnUnit && replacementUnit && (
-                    <div className="rounded-xl bg-blue-500/8 border border-blue-500/20 px-4 py-3 text-xs space-y-1">
+                    <div className="rounded-xl bg-[var(--brand-soft)] border border-[var(--brand-primary)]/20 px-4 py-3 text-xs space-y-1">
                       <div className="flex justify-between">
                         <span className="text-slate-600 dark:text-slate-400">ລາຄາເຄື່ອງເກົ່າ</span>
                         <span className="tabular-nums font-semibold">
@@ -663,7 +663,7 @@ export function ReturnExchangeModal({
                           {formatLAK(replacementUnit.sellPrice)}
                         </span>
                       </div>
-                      <div className="flex justify-between pt-1.5 border-t border-blue-500/20 text-sm font-bold">
+                      <div className="flex justify-between pt-1.5 border-t border-[var(--brand-primary)]/20 text-sm font-bold">
                         <span>
                           {priceDiff > 0
                             ? 'ລູກຄ້າຈ່າຍເພີ່ມ'
@@ -677,7 +677,7 @@ export function ReturnExchangeModal({
                               ? 'text-[#22C55E]'
                               : priceDiff < 0
                               ? 'text-[#EF4444]'
-                              : 'text-[#3B82F6]'
+                              : 'text-[var(--brand-text)]'
                           }`}
                         >
                           {priceDiff > 0 ? `+${formatLAK(priceDiff)}` : formatLAK(priceDiff)}
@@ -753,7 +753,7 @@ export function ReturnExchangeModal({
               mode === 'void'
                 ? 'bg-[#EF4444] hover:bg-red-600'
                 : mode === 'exchange'
-                ? 'bg-[#3B82F6] hover:bg-blue-600'
+                ? 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)]'
                 : 'bg-[#F97316] hover:bg-orange-600'
             }`}
           >

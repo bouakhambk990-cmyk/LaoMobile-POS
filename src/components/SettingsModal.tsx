@@ -5,6 +5,7 @@ import type { ShopSettings } from '../types';
 import { VALIDATION_CONSTRAINTS } from '../types';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { triggerScanFeedback } from '../lib/feedback';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -70,24 +71,26 @@ export function SettingsModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <Shield className="h-5 w-5 text-blue-500" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Shield className="h-5 w-5 text-blue-500 shrink-0" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
               ຕັ້ງຄ່າຄວາມປອດໄພ & ການສະແກນ
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="p-5 space-y-4">
+        <form onSubmit={handleSave} className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-4">
+          <PWAInstallButton variant="settings" />
+
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               ຊື່ຮ້ານຂາຍໂທລະສັບ
@@ -101,8 +104,8 @@ export function SettingsModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 ລະຫັດ PIN ລັອກໜ້າຈໍ (4-6 ຫຼັກ)
               </label>
@@ -115,7 +118,7 @@ export function SettingsModal({
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 ລັອກອັດຕະໂນມັດ (Session Timeout)
               </label>
@@ -166,7 +169,7 @@ export function SettingsModal({
               onClick={() =>
                 triggerScanFeedback({ hapticEnabled, soundEnabled, type: 'success' })
               }
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              className="text-xs font-medium text-[var(--brand-text)] hover:underline cursor-pointer"
             >
               ທົດສອບສຽງສັນຍານ & ການສັ່ນເຕືອນ
             </button>

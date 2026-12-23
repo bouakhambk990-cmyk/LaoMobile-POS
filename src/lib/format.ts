@@ -132,8 +132,8 @@ export function getImeiStatusMeta(status: ImeiStatus | string): {
     case 'reserved':
       return {
         label: 'ຈອງ / ມັດຈຳ',
-        textClass: 'text-[#3B82F6]',
-        bgClass: 'bg-blue-500/12',
+        textClass: 'text-[var(--brand-text)]',
+        bgClass: 'bg-[var(--brand-soft)]',
       };
     case 'warranty_claim':
       return {

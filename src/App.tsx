@@ -26,7 +26,6 @@ import {
   Shield,
   ShieldCheck,
   ShoppingCart,
-  Smartphone,
   Sun,
 } from 'lucide-react';
 import type {
@@ -56,10 +55,12 @@ import { OwnerPinModal } from './components/OwnerPinModal';
 import { SettingsModal } from './components/SettingsModal';
 import { PrintablePdfReport } from './components/PrintablePdfReport';
 import { WarrantyCardModal, type WarrantyCardData } from './components/WarrantyCardModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const DEFAULT_SETTINGS: ShopSettings = {
   ownerId: '',
-  shopName: 'LaoMobile POS',
+  shopName: 'ໃຫຍ່ໂມບາຍ',
   pinCode: '1234',
   autoLockMinutes: 5,
   hapticEnabled: true,
@@ -149,7 +150,14 @@ function MainApp() {
       settingsRef,
       (snap) => {
         if (snap.exists()) {
-          setSettings(snap.data() as ShopSettings);
+          const data = snap.data() as ShopSettings;
+          setSettings({
+            ...data,
+            shopName:
+              !data.shopName || data.shopName === 'LaoMobile POS'
+                ? 'ໃຫຍ່ໂມບາຍ'
+                : data.shopName,
+          });
         } else {
           const initial: ShopSettings = {
             ...DEFAULT_SETTINGS,
@@ -390,10 +398,13 @@ function MainApp() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-blue-500/15 flex items-center justify-center text-blue-500">
-            <Smartphone className="h-5 w-5" />
-          </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">ກຳລັງເຊື່ອມຕໍ່ລະບົບ...</p>
+          <img
+            src="/brand-logo.png"
+            alt="ໃຫຍ່ໂມບາຍ"
+            className="h-16 w-16 rounded-full object-cover shadow-md ring-2 ring-[#E3B85B]/80"
+          />
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">ໃຫຍ່ໂມບາຍ</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">ກຳລັງເຊື່ອມຕໍ່ລະບົບ...</p>
         </div>
       </div>
     );
@@ -403,17 +414,19 @@ function MainApp() {
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
-        <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-2xl bg-[#3B82F6] text-white flex items-center justify-center">
-                <Smartphone className="h-6 w-6" />
-              </div>
-              <div>
-                <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-                  LaoMobile POS
+        <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 space-y-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="/brand-logo.png"
+                alt="ໃຫຍ່ໂມບາຍ"
+                className="h-14 w-14 rounded-full object-cover shrink-0 shadow-sm ring-2 ring-[#E3B85B]/80"
+              />
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold text-[#112B49] dark:text-[#E3B85B] truncate">
+                  ໃຫຍ່ໂມບາຍ
                 </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   ລະບົບຄັງສິນຄ້າ ແລະ ຂາຍໂທລະສັບ
                 </p>
               </div>
@@ -443,7 +456,7 @@ function MainApp() {
               <p className="mt-0.5 text-slate-500 dark:text-slate-400">Split-screen</p>
             </div>
             <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3">
-              <p className="font-bold text-[#3B82F6]">IMEI Scan</p>
+              <p className="font-bold text-[var(--brand-text)]">IMEI Scan</p>
               <p className="mt-0.5 text-slate-500 dark:text-slate-400">ກ້ອງ + ພິມມື</p>
             </div>
             <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3">
@@ -461,7 +474,7 @@ function MainApp() {
           <button
             type="button"
             onClick={handleSignIn}
-            className="w-full min-h-[48px] rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-sm flex items-center justify-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer"
+            className="w-full min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
           >
             ເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີ Google
           </button>
@@ -479,15 +492,17 @@ function MainApp() {
 
   return (
     <>
-    <div className="no-print min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
+    <div className="no-print min-h-[100dvh] max-w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
         {/* Brand */}
         <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800">
-          <div className="h-9 w-9 rounded-xl bg-[#3B82F6] text-white flex items-center justify-center shrink-0">
-            <Smartphone className="h-5 w-5" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
+          <img
+            src="/brand-logo.png"
+            alt={settings.shopName}
+            className="h-10 w-10 rounded-full object-cover shrink-0 ring-2 ring-[#E3B85B]/75"
+          />
+          <span className="text-base font-bold tracking-tight text-[#112B49] dark:text-[#E3B85B] truncate">
             {settings.shopName}
           </span>
         </div>
@@ -504,7 +519,7 @@ function MainApp() {
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                    ? 'bg-[var(--brand-primary)] text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -517,6 +532,7 @@ function MainApp() {
 
         {/* Bottom Utility Actions */}
         <div className="p-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <PWAInstallButton variant="sidebar" />
           {/* Owner / Sales Staff Role Privacy Toggle */}
           <button
             type="button"
@@ -598,78 +614,88 @@ function MainApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0">
-        {/* Compact Top Header */}
-        <header className="sticky top-0 z-20 h-14 lg:h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="lg:hidden h-8 w-8 rounded-lg bg-[#3B82F6] text-white flex items-center justify-center shrink-0">
-              <Smartphone className="h-4 w-4" />
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-[100dvh] min-w-0 max-w-full overflow-x-clip">
+        {/* Compact Top Header (with iOS notch safe-area top inset) */}
+        <header className="sticky top-0 z-20 pt-safe bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+          <div className="h-14 lg:h-16 px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <img
+                src="/brand-logo.png"
+                alt={settings.shopName}
+                className="lg:hidden h-9 w-9 rounded-full object-cover shrink-0 ring-2 ring-[#E3B85B]/75"
+              />
+              <div className="min-w-0">
+                <p className="lg:hidden text-[10px] font-bold leading-none text-[var(--brand-gold-text)] truncate mb-0.5">
+                  {settings.shopName}
+                </p>
+                <h1 className="text-sm sm:text-base lg:text-lg font-bold text-slate-900 dark:text-white leading-tight truncate">
+                  {pageTitles[activeTab]}
+                </h1>
+              </div>
             </div>
-            <h1 className="text-base lg:text-lg font-bold text-slate-900 dark:text-white truncate">
-              {pageTitles[activeTab]}
-            </h1>
-          </div>
 
-          {/* Owner Mode Role Toggle + Mobile compact controls + Lock */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                isOwnerMode ? setIsOwnerMode(false) : requestOwnerPin()
-              }
-              className={`min-h-[40px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                isOwnerMode
-                  ? 'bg-green-500/12 text-[#22C55E] border border-green-500/25'
-                  : 'bg-blue-500/10 text-[#3B82F6] hover:bg-blue-500/15'
-              }`}
-              title={
-                isOwnerMode
-                  ? 'ກົດເພື່ອກັບສູ່ໂໝດພະນັກງານ (ເຊື່ອງຕົ້ນທຶນ-ກຳໄລ)'
-                  : 'ປ້ອນ PIN ເຈົ້າຂອງຮ້ານເພື່ອເບິ່ງຕົ້ນທຶນ-ກຳໄລ'
-              }
-            >
-              {isOwnerMode ? (
-                <ShieldCheck className="h-3.5 w-3.5" />
-              ) : (
-                <Shield className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden sm:inline">
-                {isOwnerMode ? 'ເຈົ້າຂອງຮ້ານ' : 'ພະນັກງານ · PIN'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              aria-label="ປ່ຽນໂໝດສີ"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsLocked(true);
-                setIsOwnerMode(false);
-              }}
-              className="min-h-[40px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
-              aria-label="ລັອກໜ້າຈໍ"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">ລັອກໜ້າຈໍ</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenSettings}
-              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              aria-label="ຕັ້ງຄ່າ"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
+            {/* Install App + Owner Mode Role Toggle + Mobile compact controls + Lock */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <PWAInstallButton variant="header" />
+              <button
+                type="button"
+                onClick={() =>
+                  isOwnerMode ? setIsOwnerMode(false) : requestOwnerPin()
+                }
+                className={`min-h-[40px] px-2.5 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isOwnerMode
+                    ? 'bg-green-500/12 text-[#22C55E] border border-green-500/25'
+                    : 'bg-[var(--brand-soft)] text-[var(--brand-text)] hover:bg-[var(--brand-soft-hover)]'
+                }`}
+                title={
+                  isOwnerMode
+                    ? 'ກົດເພື່ອກັບສູ່ໂໝດພະນັກງານ (ເຊື່ອງຕົ້ນທຶນ-ກຳໄລ)'
+                    : 'ປ້ອນ PIN ເຈົ້າຂອງຮ້ານເພື່ອເບິ່ງຕົ້ນທຶນ-ກຳໄລ'
+                }
+              >
+                {isOwnerMode ? (
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <Shield className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span className="hidden sm:inline">
+                  {isOwnerMode ? 'ເຈົ້າຂອງຮ້ານ' : 'ພະນັກງານ · PIN'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDarkMode((d) => !d)}
+                className="lg:hidden min-h-[40px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+                aria-label="ປ່ຽນໂໝດສີ"
+              >
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLocked(true);
+                  setIsOwnerMode(false);
+                }}
+                className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label="ລັອກໜ້າຈໍ"
+              >
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">ລັອກໜ້າຈໍ</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenSettings}
+                className="lg:hidden min-h-[40px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+                aria-label="ຕັ້ງຄ່າ"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </header>
 
         {/* Viewport Content */}
-        <main className="flex-1 p-4 lg:p-8 pb-24 lg:pb-10 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 px-3 sm:px-4 lg:px-8 pt-4 lg:pt-8 pb-mobile-nav lg:pb-10 max-w-[1440px] w-full mx-auto min-w-0">
           {dataLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {[1, 2, 3].map((n) => (
@@ -763,7 +789,7 @@ function MainApp() {
                 onClick={() => setActiveTab(item.id)}
                 className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
                   active
-                    ? 'text-[#3B82F6]'
+                    ? 'text-[var(--brand-text)]'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -829,6 +855,8 @@ function MainApp() {
           setIsOwnerMode(false);
         }}
       />
+
+      <OfflineIndicator />
     </div>
     <PrintablePdfReport
       shopName={settings.shopName}

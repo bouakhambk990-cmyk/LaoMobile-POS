@@ -155,7 +155,7 @@ export function DashboardView({
     const items = [
       { name: 'ຍອດຂາຍ', value: Math.max(0, metrics.totalRevenue), color: '#22C55E' },
       { name: 'ຕົ້ນທຶນ', value: Math.max(0, metrics.displayCost), color: '#EF4444' },
-      { name: 'ກຳໄລສຸດທິ', value: Math.max(0, metrics.netProfit), color: '#3B82F6' },
+      { name: 'ກຳໄລສຸດທິ', value: Math.max(0, metrics.netProfit), color: '#3698B5' },
     ].filter((i) => i.value > 0);
     return items;
   }, [metrics]);
@@ -191,20 +191,20 @@ export function DashboardView({
               ໂຫຼດຂໍ້ມູນຕົວຢ່າງ 6 ລຸ້ນ (ພ້ອມເລກ IMEI ແລະ ລາຍການຂາຍ) ຫຼື ເພີ່ມສິນຄ້າຂອງຮ້ານທ່ານເອງໄດ້ເລີຍ.
             </p>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               disabled={isSeeding}
               onClick={onSeedDemo}
-              className="min-h-[44px] px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 shrink-0" />
               {isSeeding ? 'ກຳລັງໂຫຼດ...' : 'ໂຫຼດຂໍ້ມູນຕົວຢ່າງ'}
             </button>
             <button
               type="button"
               onClick={onGoToInventory}
-              className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm font-semibold whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
             >
               ເພີ່ມເອງ
             </button>
@@ -213,31 +213,31 @@ export function DashboardView({
       )}
 
       {/* Quick Actions + PDF Export + Period Filter Row */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap min-w-0">
           <button
             type="button"
             onClick={onGoToPos}
-            className="min-h-[46px] px-5 rounded-xl bg-[#22C55E] hover:bg-green-600 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] px-4 sm:px-5 rounded-xl bg-[#22C55E] hover:bg-green-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <ShoppingCart className="h-4.5 w-4.5" />
+            <ShoppingCart className="h-4 w-4 sm:h-4.5 sm:w-4.5 shrink-0" />
             ເປີດໜ້າຂາຍ POS
           </button>
           <button
             type="button"
             onClick={onGoToInventory}
-            className="min-h-[46px] px-5 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] px-4 sm:px-5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <ScanBarcode className="h-4.5 w-4.5" />
-            ສະແກນຮັບເຂົ້າ / ຄັງສິນຄ້າ
+            <ScanBarcode className="h-4 w-4 sm:h-4.5 sm:w-4.5 shrink-0" />
+            ຄັງສິນຄ້າ / ສະແກນ
           </button>
           <button
             type="button"
             onClick={onExportPdf}
-            className="min-h-[46px] px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <FileDown className="h-4 w-4 text-blue-500" />
-            ດາວໂຫຼດ PDF
+            <FileDown className="h-4 w-4 text-blue-500 shrink-0" />
+            PDF
           </button>
         </div>
 
@@ -313,7 +313,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={onRequestOwnerPin}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B82F6] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-text)] hover:underline cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" />
                 ປ້ອນ PIN ເຈົ້າຂອງເພື່ອເບິ່ງຕົ້ນທຶນ
@@ -328,13 +328,13 @@ export function DashboardView({
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
               ກຳໄລສຸດທິ (Net Profit)
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3B82F6]/12 text-[#3B82F6]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
               <Wallet className="h-5 w-5" />
             </div>
           </div>
           {isOwnerMode ? (
             <>
-              <div className="text-2xl xl:text-3xl font-bold tabular-nums text-[#3B82F6]">
+              <div className="text-2xl xl:text-3xl font-bold tabular-nums text-[var(--brand-text)]">
                 {formatLAK(metrics.netProfit)}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -352,7 +352,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={onRequestOwnerPin}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B82F6] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-text)] hover:underline cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" />
                 ປ້ອນ PIN ເຈົ້າຂອງເພື່ອເບິ່ງກຳໄລ
@@ -363,11 +363,11 @@ export function DashboardView({
       </div>
 
       {/* Charts Split: Clean Line Chart + Donut Ratio Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch min-w-0">
         {/* Clean Line Chart */}
-        <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+        <div className="lg:col-span-8 min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between space-y-4 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 ກຣາບເສັ້ນສະຖິຕິການເງິນ
               </h3>
@@ -377,7 +377,7 @@ export function DashboardView({
                   : 'ແນວໂນ້ມຍອດຂາຍລາຍວັນ (ເຊື່ອງຕົ້ນທຶນ-ກຳໄລໃນໂໝດພະນັກງານ)'}
               </p>
             </div>
-            <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
                 ຍອດຂາຍ
@@ -385,7 +385,7 @@ export function DashboardView({
               {isOwnerMode && (
                 <>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-primary)]" />
                     ກຳໄລສຸດທິ
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -397,7 +397,7 @@ export function DashboardView({
             </div>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="h-56 sm:h-64 w-full min-w-0 overflow-x-auto scroll-x-touch">
             {lineData.length === 0 ? (
               <div className="h-full flex items-center justify-center text-sm text-slate-400">
                 ຍັງບໍ່ມີຂໍ້ມູນການເຄື່ອນໄຫວການເງິນໃນຊ່ວງເວລານີ້
@@ -438,9 +438,9 @@ export function DashboardView({
                     }}
                     contentStyle={{
                       borderRadius: '12px',
-                      border: '1px solid #334155',
-                      backgroundColor: '#0F172A',
-                      color: '#F8FAFC',
+                      border: '1px solid #297291',
+                      backgroundColor: '#112B49',
+                      color: '#F4F7FA',
                       fontSize: '12px',
                     }}
                   />
@@ -457,9 +457,9 @@ export function DashboardView({
                       <Line
                         type="monotone"
                         dataKey="profit"
-                        stroke="#3B82F6"
+                        stroke="#3698B5"
                         strokeWidth={2.5}
-                        dot={{ r: 3.5, fill: '#3B82F6' }}
+                        dot={{ r: 3.5, fill: '#3698B5' }}
                         activeDot={{ r: 5 }}
                       />
                       <Line
@@ -479,7 +479,7 @@ export function DashboardView({
         </div>
 
         {/* Clean Donut / Pie Chart (Owner PIN Protected) */}
-        <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-4 min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between space-y-4 overflow-hidden">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               ກຣາບວົງມົນສັດສ່ວນການເງິນ
@@ -505,7 +505,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={onRequestOwnerPin}
-                className="min-h-[40px] px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" />
                 ປົດລັອກດ້ວຍ PIN ເຈົ້າຂອງ
@@ -540,9 +540,9 @@ export function DashboardView({
                         formatter={(value: unknown) => formatLAK(Number(value) || 0)}
                         contentStyle={{
                           borderRadius: '12px',
-                          border: '1px solid #334155',
-                          backgroundColor: '#0F172A',
-                          color: '#F8FAFC',
+                          border: '1px solid #297291',
+                          backgroundColor: '#112B49',
+                          color: '#F4F7FA',
                           fontSize: '12px',
                         }}
                       />
@@ -566,7 +566,7 @@ export function DashboardView({
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">ກຳໄລ</p>
-                  <p className="text-xs font-bold tabular-nums text-[#3B82F6]">
+                  <p className="text-xs font-bold tabular-nums text-[var(--brand-text)]">
                     {formatCompactLAK(metrics.netProfit)}
                   </p>
                 </div>
@@ -577,9 +577,9 @@ export function DashboardView({
       </div>
 
       {/* Bottom Split: Low Stock Alert + Recent Transactions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start min-w-0">
         {/* Low Stock Alert Panel */}
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               ແຈ້ງເຕືອນສິນຄ້າໃກ້ໝົດ
@@ -618,7 +618,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => onRestockProduct(p.id)}
-                      className="min-h-[38px] px-3.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[38px] px-3.5 rounded-xl bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <PackagePlus className="h-3.5 w-3.5" />
                       ເຕີມ
@@ -631,7 +631,7 @@ export function DashboardView({
         </div>
 
         {/* Recent Transactions Preview */}
-        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <div className="lg:col-span-7 min-w-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               ລາຍການເຄື່ອນໄຫວຫຼ້າສຸດ
@@ -639,7 +639,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onGoToReports}
-              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[var(--brand-text)] hover:underline cursor-pointer"
             >
               ເບິ່ງລາຍງານທັງໝົດ
             </button>
@@ -718,7 +718,7 @@ export function DashboardView({
                           : `${tx.totalRevenue >= 0 ? '+' : ''}${formatLAK(tx.totalRevenue)}`}
                       </p>
                       {!isVoided && (isSaleLike || isReturnExchange) && isOwnerMode && (
-                        <p className="text-xs tabular-nums text-[#3B82F6]">
+                        <p className="text-xs tabular-nums text-[var(--brand-text)]">
                           ກຳໄລ {tx.netProfit >= 0 ? '+' : ''}
                           {formatLAK(tx.netProfit)}
                         </p>

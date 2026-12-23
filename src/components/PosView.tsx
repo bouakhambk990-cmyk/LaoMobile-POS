@@ -2,26 +2,22 @@ import { useMemo, useState } from 'react';
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   ArrowLeftRight,
-  Banknote,
-  Building2,
-  Camera,
-  CheckCircle2,
+  ChevronRight,
   FileBadge2,
-  Headphones,
   LayoutGrid,
+  List,
   PackageOpen,
-  QrCode,
+  Plus,
   Receipt,
   ScanBarcode,
   Search,
   ShoppingBag,
-  Smartphone,
-  Trash2,
   X,
 } from 'lucide-react';
 import type {
   CartItem,
   ImeiUnit,
+  LotCurrency,
   PaymentMethod,
   Product,
   ShopSettings,
@@ -35,6 +31,11 @@ import { ProductImage } from './ProductImage';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { ReturnExchangeModal } from './ReturnExchangeModal';
 import type { WarrantyCardData } from './WarrantyCardModal';
+import {
+  formatConverted,
+  PosCheckoutPanel,
+  type DiscountMode,
+} from './PosCheckoutPanel';
 
 interface PosViewProps {
   uid: string;
@@ -47,6 +48,12 @@ interface PosViewProps {
   onOpenWarrantyCard: (data: WarrantyCardData) => void;
   onGoToInventory: () => void;
 }
+
+const CURRENCY_PILLS: { id: LotCurrency; label: string }[] = [
+  { id: 'LAK', label: '₭' },
+  { id: 'THB', label: '฿' },
+  { id: 'USD', label: '$' },
+];
 
 export function PosView({
   uid,
@@ -62,8 +69,13 @@ export function PosView({
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'smartphone' | 'accessory'>('all');
   const [brandFilter, setBrandFilter] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [displayCurrency, setDisplayCurrency] = useState<LotCurrency>('LAK');
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [discountMode, setDiscountMode] = useState<DiscountMode>('lak');
+  const [discountValue, setDiscountValue] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,14 +84,15 @@ export function PosView({
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [unitPickerProduct, setUnitPickerProduct] = useState<Product | null>(null);
-  const [quickImeiInput, setQuickImeiInput] = useState('');
   const [statusNotice, setStatusNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [completedReceipt, setCompletedReceipt] = useState<{
     txId: string;
-    total: number;
+    subtotal: number;
+    discountLak: number;
     depositDeducted: number;
     balancePaid: number;
+    changeLak: number;
     paymentMethod: PaymentMethod;
     customerName: string;
     items: string[];
@@ -130,7 +143,7 @@ export function PosView({
     setStatusNotice({ type, text });
     window.setTimeout(() => {
       setStatusNotice((prev) => (prev?.text === text ? null : prev));
-    }, 3200);
+    }, 2800);
   };
 
   const addUnitToCart = (unit: ImeiUnit): { ok: boolean; message: string } => {
@@ -162,15 +175,14 @@ export function PosView({
     ]);
     const extra =
       unit.status === 'reserved' && unit.depositAmount
-        ? ` (ມັດຈຳແລ້ວ ${formatLAK(unit.depositAmount)})`
+        ? ` (ມັດຈຳ ${formatLAK(unit.depositAmount)})`
         : '';
-    showNotice('ok', `ເພີ່ມ ${product.name} (${unit.imei})${extra} ແລ້ວ`);
+    showNotice('ok', `ເພີ່ມ ${product.name}${extra}`);
     return { ok: true, message: `ເພີ່ມ ${product.name} (${unit.imei})${extra} ສຳເລັດ` };
   };
 
   const handleScanCode = (code: string): { ok: boolean; message: string } => {
     const normalized = code.trim().toLowerCase();
-    // 1. Check all units first so we give clear status feedback
     const matchedUnit = imeiUnits.find((u) => u.imei.toLowerCase() === normalized);
     if (matchedUnit) {
       if (matchedUnit.status === 'in_stock' || matchedUnit.status === 'reserved') {
@@ -184,7 +196,6 @@ export function PosView({
       };
     }
 
-    // 2. Match by product SKU -> pick first available non-cart in_stock unit
     const bySku = products.find((p) => p.sku.toLowerCase() === normalized);
     if (bySku) {
       const nextUnit = inStockUnits.find(
@@ -199,6 +210,26 @@ export function PosView({
     return { ok: false, message: `ບໍ່ພົບເລກ IMEI / SKU "${code}" ທີ່ພ້ອມຂາຍ` };
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = search.trim();
+    if (!q) return;
+    // Try direct IMEI or SKU add first; otherwise leave query filtering the catalog
+    const normalized = q.toLowerCase();
+    const exactUnit = imeiUnits.find((u) => u.imei.toLowerCase() === normalized);
+    const exactSku = products.find((p) => p.sku.toLowerCase() === normalized);
+    if (exactUnit || exactSku) {
+      const res = handleScanCode(q);
+      triggerScanFeedback({
+        hapticEnabled: settings.hapticEnabled,
+        soundEnabled: settings.soundEnabled,
+        type: res.ok ? 'success' : 'error',
+      });
+      showNotice(res.ok ? 'ok' : 'err', res.message);
+      if (res.ok) setSearch('');
+    }
+  };
+
   const handleProductCardClick = (product: Product) => {
     const productUnits = sellableUnits.filter(
       (u) => u.productId === product.id && !cartUnitIds.has(u.id)
@@ -209,7 +240,7 @@ export function PosView({
         soundEnabled: settings.soundEnabled,
         type: 'error',
       });
-      showNotice('err', `${product.name} ບໍ່ມີເຄື່ອງເຫຼືອໃຫ້ເພີ່ມ`);
+      showNotice('err', `${product.name} ໝົດສະຕັອກແລ້ວ`);
       return;
     }
 
@@ -225,29 +256,71 @@ export function PosView({
     }
   };
 
+  const canIncrementProduct = (productId: string) =>
+    sellableUnits.some((u) => u.productId === productId && !cartUnitIds.has(u.id));
+
+  const handleIncrementProduct = (product: Product) => {
+    const nextUnit =
+      inStockUnits.find((u) => u.productId === product.id && !cartUnitIds.has(u.id)) ||
+      sellableUnits.find((u) => u.productId === product.id && !cartUnitIds.has(u.id));
+    if (!nextUnit) {
+      showNotice('err', `${product.name} ບໍ່ມີເຄື່ອງເຫຼືອໃນສະຕັອກ`);
+      return;
+    }
+    const res = addUnitToCart(nextUnit);
+    triggerScanFeedback({
+      hapticEnabled: settings.hapticEnabled,
+      soundEnabled: settings.soundEnabled,
+      type: res.ok ? 'success' : 'error',
+    });
+  };
+
+  const handleDecrementProduct = (productId: string) => {
+    setCart((prev) => {
+      const idx = [...prev].reverse().findIndex((item) => item.product.id === productId);
+      if (idx === -1) return prev;
+      const realIndex = prev.length - 1 - idx;
+      return prev.filter((_, i) => i !== realIndex);
+    });
+  };
+
   const removeCartItem = (key: string) => {
     setCart((prev) => prev.filter((item) => item.key !== key));
   };
 
-  const totals = useMemo(() => {
-    const revenue = cart.reduce((sum, item) => sum + item.sellPrice * item.quantity, 0);
+  const summary = useMemo(() => {
+    const subtotal = cart.reduce((sum, item) => sum + item.sellPrice * item.quantity, 0);
     const cost = cart.reduce((sum, item) => sum + item.costPrice * item.quantity, 0);
     const depositTotal = cart.reduce(
       (sum, item) =>
         sum + (item.unit?.status === 'reserved' ? item.unit.depositAmount || 0 : 0),
       0
     );
+    const rawDisc = parseFloat(discountValue);
+    const safeDisc = Number.isFinite(rawDisc) && rawDisc > 0 ? rawDisc : 0;
+    const discountLak =
+      discountMode === 'percent'
+        ? Math.min(subtotal, Math.round((subtotal * Math.min(100, safeDisc)) / 100))
+        : Math.min(subtotal, Math.round(safeDisc));
+    const netRevenue = Math.max(0, subtotal - discountLak);
+    const balanceDue = Math.max(0, netRevenue - depositTotal);
     return {
-      revenue,
+      subtotal,
       cost,
-      profit: revenue - cost,
+      discountLak,
       depositTotal,
-      balanceDue: Math.max(0, revenue - depositTotal),
+      netRevenue,
+      balanceDue,
+      profit: netRevenue - cost,
       count: cart.reduce((sum, item) => sum + item.quantity, 0),
     };
-  }, [cart]);
+  }, [cart, discountMode, discountValue]);
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (meta: {
+    discountLak: number;
+    cashReceivedLak: number;
+    changeLak: number;
+  }) => {
     if (cart.length === 0 || isSubmitting) return;
     setIsSubmitting(true);
 
@@ -255,7 +328,6 @@ export function PosView({
     const now = serverTimestamp();
     const batch = writeBatch(db);
 
-    // Group stock decrements per product (ONLY for in_stock units; reserved units were already decremented)
     const decrementByProduct = new Map<string, number>();
     const summaryLines: string[] = [];
     const soldUnitsSnapshot: { unit: ImeiUnit; product: Product }[] = [];
@@ -350,19 +422,30 @@ export function PosView({
 
     const safeCustomer = customerName.trim().slice(0, VALIDATION_CONSTRAINTS.CUSTOMER_MAX);
     const depositNote =
-      totals.depositTotal > 0 ? `ຫັກມັດຈຳ ${formatLAK(totals.depositTotal)}` : '';
-    const combinedNote = [note.trim(), depositNote]
+      summary.depositTotal > 0 ? `ຫັກມັດຈຳ ${formatLAK(summary.depositTotal)}` : '';
+    const discountNote =
+      meta.discountLak > 0 ? `ສ່ວນຫຼຸດ ${formatLAK(meta.discountLak)}` : '';
+    const changeNote =
+      paymentMethod === 'cash' && meta.cashReceivedLak > 0
+        ? `ຮັບ ${formatLAK(meta.cashReceivedLak)} · ທອນ ${formatLAK(meta.changeLak)}`
+        : '';
+    const currencyNote = displayCurrency !== 'LAK' ? `ສະກຸນ ${displayCurrency}` : '';
+    const combinedNote = [note.trim(), discountNote, depositNote, changeNote, currencyNote]
       .filter(Boolean)
       .join(' · ')
       .slice(0, VALIDATION_CONSTRAINTS.NOTE_MAX);
 
+    const netRevenue = Math.max(0, summary.subtotal - meta.discountLak);
+    const netProfit = netRevenue - summary.cost;
+    const balancePaid = Math.max(0, netRevenue - summary.depositTotal);
+
     batch.set(doc(db, 'transactions', txId), {
       ownerId: uid,
       type: 'sale',
-      totalRevenue: totals.revenue,
-      totalCost: totals.cost,
-      netProfit: totals.profit,
-      itemCount: totals.count,
+      totalRevenue: netRevenue,
+      totalCost: summary.cost,
+      netProfit,
+      itemCount: summary.count,
       paymentMethod,
       customerName: safeCustomer || 'ລູກຄ້າໜ້າຮ້ານ',
       note: combinedNote,
@@ -380,9 +463,11 @@ export function PosView({
       });
       setCompletedReceipt({
         txId,
-        total: totals.revenue,
-        depositDeducted: totals.depositTotal,
-        balancePaid: totals.balanceDue,
+        subtotal: summary.subtotal,
+        discountLak: meta.discountLak,
+        depositDeducted: summary.depositTotal,
+        balancePaid,
+        changeLak: meta.changeLak,
         paymentMethod,
         customerName: safeCustomer || 'ລູກຄ້າໜ້າຮ້ານ',
         items: summaryLines,
@@ -390,6 +475,7 @@ export function PosView({
         dateStr: new Date().toLocaleString('lo-LA'),
       });
       setCart([]);
+      setDiscountValue('');
       setCustomerName('');
       setNote('');
       setMobileCartOpen(false);
@@ -400,236 +486,62 @@ export function PosView({
     }
   };
 
-  const renderCartContent = () => (
-    <div className="flex flex-col h-full">
-      {/* Cart Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            ລາຍການຂາຍປັດຈຸບັນ
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {totals.count} ລາຍການ
-            {isOwnerMode && ` · ກຳໄລຄາດຄະເນ ${formatLAK(totals.profit)}`}
-          </p>
-        </div>
-        {cart.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setCart([])}
-            className="text-xs font-medium text-red-500 hover:text-red-600 transition-colors cursor-pointer"
-          >
-            ລ້າງກະຕ່າ
-          </button>
-        )}
-      </div>
-
-      {/* Cart Items */}
-      <div className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-slate-100 dark:divide-slate-800">
-        {cart.length === 0 ? (
-          <div className="py-12 text-center">
-            <ShoppingBag className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-700 stroke-[1.5]" />
-            <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-400">
-              ຍັງບໍ່ມີສິນຄ້າໃນກະຕ່າ
-            </p>
-            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-              ກົດປຸ່ມສະແກນ IMEI ຫຼື ແຕະເລືອກລຸ້ນໂທລະສັບດ້ານຊ້າຍ
-            </p>
-          </div>
-        ) : (
-          cart.map((item) => (
-            <div key={item.key} className="py-3 flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                  {item.product.name}
-                </p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  <span>{item.product.storage}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{item.product.color}</span>
-                </div>
-                {item.unit && (
-                  <p className="mt-1 text-xs font-mono-num text-blue-600 dark:text-blue-400">
-                    IMEI: {item.unit.imei}
-                  </p>
-                )}
-                {item.unit?.status === 'reserved' && (
-                  <p className="mt-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
-                    ເຄື່ອງຈອງ · ມັດຈຳແລ້ວ {formatLAK(item.unit.depositAmount || 0)}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatLAK(item.sellPrice)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeCartItem(item.key)}
-                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
-                  aria-label="ລຶບລາຍການອອກ"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Payment & Checkout Footer */}
-      <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input
-            type="text"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            maxLength={VALIDATION_CONSTRAINTS.CUSTOMER_MAX}
-            placeholder="ຊື່ລູກຄ້າ (ບໍ່ບັງຄັບ)"
-            className="min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={VALIDATION_CONSTRAINTS.NOTE_MAX}
-            placeholder="ໝາຍເຫດ / ປະກັນ"
-            className="min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        {/* Payment Method Segmented Selector */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800">
-          {(
-            [
-              { id: 'cash', label: 'ເງິນສົດ', icon: Banknote },
-              { id: 'qr_bcel', label: 'BCEL QR', icon: QrCode },
-              { id: 'transfer', label: 'ໂອນເງິນ', icon: Building2 },
-            ] as const
-          ).map((method) => {
-            const Icon = method.icon;
-            const active = paymentMethod === method.id;
-            return (
-              <button
-                key={method.id}
-                type="button"
-                onClick={() => setPaymentMethod(method.id)}
-                className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {method.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Total Summary (with deposit deduction if reserved units are in cart) */}
-        <div className="space-y-1.5 pt-1">
-          {totals.depositTotal > 0 && (
-            <>
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>ມູນຄ່າສິນຄ້າລວມ</span>
-                <span className="tabular-nums font-semibold">{formatLAK(totals.revenue)}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs text-blue-600 dark:text-blue-400">
-                <span>ຫັກເງິນມັດຈຳແລ້ວ</span>
-                <span className="tabular-nums font-bold">-{formatLAK(totals.depositTotal)}</span>
-              </div>
-            </>
-          )}
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              {totals.depositTotal > 0 ? 'ຍອດຊຳລະສ່ວນທີ່ເຫຼືອ' : 'ຍອດຊຳລະທັງໝົດ'}
-            </span>
-            <span className="text-2xl font-bold tabular-nums text-green-600 dark:text-green-400">
-              {formatLAK(totals.balanceDue)}
-            </span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          disabled={cart.length === 0 || isSubmitting}
-          onClick={handleCheckout}
-          className="w-full min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-green-600 disabled:opacity-45 disabled:hover:bg-[#22C55E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
-        >
-          <CheckCircle2 className="h-5 w-5" />
-          {isSubmitting ? 'ກຳລັງບັນທຶກການຂາຍ...' : 'ຢືນຢັນການຂາຍ (Confirm Sale)'}
-        </button>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="space-y-4">
-      {/* Split-Screen POS Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT PANE: Top-Most Instant Scanner Bar + Category Icons + Catalog Grid */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-          {/* Top-Most Instant Camera Barcode Scanner Bar (Zero extra steps) */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3.5">
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <button
-                type="button"
-                onClick={() => setScannerOpen(true)}
-                className="min-h-[54px] px-6 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white font-bold text-base flex items-center justify-center gap-2.5 transition-colors active:scale-[0.99] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Camera className="h-5 w-5" />
-                <ScanBarcode className="h-5 w-5" />
-                ເປີດກ້ອງສະແກນບາໂຄດ / IMEI
-              </button>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!quickImeiInput.trim()) return;
-                  const res = handleScanCode(quickImeiInput);
-                  triggerScanFeedback({
-                    hapticEnabled: settings.hapticEnabled,
-                    soundEnabled: settings.soundEnabled,
-                    type: res.ok ? 'success' : 'error',
-                  });
-                  showNotice(res.ok ? 'ok' : 'err', res.message);
-                  if (res.ok) setQuickImeiInput('');
-                }}
-                className="flex-1 flex gap-2"
-              >
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={quickImeiInput}
-                    onChange={(e) => setQuickImeiInput(e.target.value)}
-                    placeholder="ພິມເລກ IMEI / ບາໂຄດດ້ວຍມື..."
-                    className="w-full min-h-[54px] rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 pl-10 pr-3.5 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="min-h-[54px] px-5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  ເພີ່ມ
-                </button>
+    <div className={cart.length > 0 ? 'space-y-4 pb-28 lg:pb-0' : 'space-y-4'}>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        {/* LEFT PANE: Compact Top Bar + Clean Product Grid / List */}
+        <div className="min-w-0 lg:col-span-7 xl:col-span-8 space-y-4">
+          {/* TOP ZONE: Search + Scan + Horizontal Scroll Pills */}
+          <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800/80 shadow-xs p-3 sm:p-4 space-y-3">
+            {/* Row 1: Search Input + Touch-Friendly Scan & Return Buttons */}
+            <div className="flex items-center gap-2">
+              <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="ຄົ້ນຫາລຸ້ນ, ຍີ່ຫໍ້ ຫຼື ຍິງ IMEI..."
+                  className="w-full min-h-[46px] rounded-xl bg-slate-100/80 dark:bg-slate-800/70 pl-10 pr-9 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    aria-label="ລ້າງຄຳຄົ້ນຫາ"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </form>
 
               <button
                 type="button"
-                onClick={() => setReturnModalOpen(true)}
-                className="min-h-[54px] px-4 rounded-xl bg-orange-500/10 hover:bg-orange-500/15 border border-orange-500/20 text-orange-600 dark:text-orange-400 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                title="ຄືນສິນຄ້າ, ປ່ຽນເຄື່ອງ ຫຼື Void ບິນ"
+                onClick={() => setScannerOpen(true)}
+                className="min-h-[46px] min-w-[46px] px-3.5 sm:px-4 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 active:scale-[0.97] transition-all cursor-pointer"
+                aria-label="ເປີດກ້ອງສະແກນ IMEI"
               >
-                <ArrowLeftRight className="h-4 w-4" />
-                ຄືນ/ປ່ຽນເຄື່ອງ
+                <ScanBarcode className="h-5 w-5 shrink-0" />
+                <span className="hidden sm:inline whitespace-nowrap">ສະແກນ</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReturnModalOpen(true)}
+                className="min-h-[46px] min-w-[46px] px-2.5 sm:px-3.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                title="ຄືນສິນຄ້າ / ປ່ຽນເຄື່ອງ / Void ບິນ"
+                aria-label="ຄືນສິນຄ້າ ຫຼື ປ່ຽນເຄື່ອງ"
+              >
+                <ArrowLeftRight className="h-4.5 w-4.5 shrink-0" />
+                <span className="hidden md:inline whitespace-nowrap">ຄືນ/ປ່ຽນ</span>
               </button>
             </div>
 
+            {/* Subtle Transient Toast Notice */}
             {statusNotice && (
               <div
-                className={`rounded-xl px-3.5 py-2.5 text-xs font-medium ${
+                className={`rounded-xl px-3.5 py-2 text-xs font-medium ${
                   statusNotice.type === 'ok'
                     ? 'bg-green-500/10 text-green-700 dark:text-green-400'
                     : 'bg-red-500/10 text-red-700 dark:text-red-400'
@@ -639,90 +551,118 @@ export function PosView({
               </div>
             )}
 
-            {/* Large Tactile Category Buttons with Clear Phone & Accessory Icons */}
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: 'all', label: 'ທັງໝົດ', icon: LayoutGrid },
-                  { id: 'smartphone', label: 'ໂທລະສັບ', icon: Smartphone },
-                  { id: 'accessory', label: 'ອຸປະກອນເສີມ', icon: Headphones },
-                ] as const
-              ).map((cat) => {
-                const Icon = cat.icon;
-                const active = categoryFilter === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategoryFilter(cat.id)}
-                    className={`min-h-[48px] px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
-                      active
-                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
-                        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <Icon className="h-4.5 w-4.5 shrink-0" />
-                    <span className="truncate">{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Brand Filter + Search */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                {brands.map((brand) => {
-                  const active = brandFilter === brand;
+            {/* Row 2: Single Horizontal Scrollable Pills Strip (Categories + Brands + View + Currency) */}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto scroll-x-touch py-0.5">
+                {(
+                  [
+                    { id: 'all', label: 'ທັງໝົດ' },
+                    { id: 'smartphone', label: 'ໂທລະສັບ' },
+                    { id: 'accessory', label: 'ອຸປະກອນ' },
+                  ] as const
+                ).map((cat) => {
+                  const active = categoryFilter === cat.id;
                   return (
                     <button
-                      key={brand}
+                      key={cat.id}
                       type="button"
-                      onClick={() => setBrandFilter(brand)}
-                      className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      onClick={() => setCategoryFilter(cat.id)}
+                      className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                          : 'bg-slate-100/90 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700'
                       }`}
                     >
-                      {brand === 'all' ? 'ທຸກຍີ່ຫໍ້' : brand}
+                      {cat.label}
                     </button>
                   );
                 })}
+
+                {brands.length > 2 && (
+                  <span
+                    className="h-4 w-px bg-slate-200 dark:bg-slate-700 shrink-0 mx-0.5"
+                    aria-hidden="true"
+                  />
+                )}
+
+                {brands
+                  .filter((b) => b !== 'all')
+                  .map((brand) => {
+                    const active = brandFilter === brand;
+                    return (
+                      <button
+                        key={brand}
+                        type="button"
+                        onClick={() => setBrandFilter(active ? 'all' : brand)}
+                        className={`min-h-[38px] px-3.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[var(--brand-primary)] text-white'
+                            : 'bg-slate-100/70 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        {brand}
+                      </button>
+                    );
+                  })}
               </div>
 
-              <div className="relative sm:w-56">
-                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="ຄົ້ນຫາລຸ້ນໂທລະສັບ..."
-                  className="w-full min-h-[38px] rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              {/* Right Utility Controls: Currency Switch + Grid/List Toggle */}
+              <div className="flex items-center gap-1 shrink-0">
+                <div className="inline-flex items-center rounded-xl bg-slate-100/90 dark:bg-slate-800/80 p-0.5">
+                  {CURRENCY_PILLS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setDisplayCurrency(c.id)}
+                      className={`h-8 min-w-[28px] px-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        displayCurrency === c.id
+                          ? 'bg-white dark:bg-slate-900 text-[var(--brand-text)] shadow-xs'
+                          : 'text-slate-500'
+                      }`}
+                      title={`ສະແດງລາຄາເປັນ ${c.id}`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setViewMode((m) => (m === 'grid' ? 'list' : 'grid'))}
+                  className="h-9 w-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200/80 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  title={viewMode === 'grid' ? 'ສະແດງແບບລາຍການ 1 ຖັນ' : 'ສະແດງແບບກຣິດ 2 ຖັນ'}
+                  aria-label="ປ່ຽນຮູບແບບການສະແດງສິນຄ້າ"
+                >
+                  {viewMode === 'grid' ? (
+                    <List className="h-4 w-4" />
+                  ) : (
+                    <LayoutGrid className="h-4 w-4" />
+                  )}
+                </button>
               </div>
             </div>
           </div>
 
-          {/* Product Grid */}
+          {/* CENTER ZONE: Minimalist Product Grid (2-col mobile) or List (1-col mobile) */}
           {filteredProducts.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center">
+            <div className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800/80 p-10 text-center">
               <PackageOpen className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-700 stroke-[1.5]" />
-              <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
                 ບໍ່ພົບສິນຄ້າທີ່ຄົ້ນຫາ
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                ລອງປ່ຽນຄຳຄົ້ນຫາ ຫຼື ໄປທີ່ໜ້າຄັງສິນຄ້າເພື່ອຮັບສິນຄ້າເຂົ້າໃໝ່
+                ລອງປ່ຽນຄຳຄົ້ນຫາ ຫຼື ເພີ່ມສິນຄ້າໃນໜ້າຄັງ
               </p>
               <button
                 type="button"
                 onClick={onGoToInventory}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-xs font-medium text-white hover:bg-blue-600 transition-colors cursor-pointer"
+                className="mt-4 min-h-[44px] px-5 rounded-xl bg-[var(--brand-primary)] text-white text-xs font-semibold hover:bg-[var(--brand-primary-hover)] transition-colors cursor-pointer"
               >
                 ໄປທີ່ຄັງສິນຄ້າ
               </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               {filteredProducts.map((product) => {
                 const availableInStock = inStockUnits.filter(
                   (u) => u.productId === product.id && !cartUnitIds.has(u.id)
@@ -733,10 +673,10 @@ export function PosView({
                     u.status === 'reserved' &&
                     !cartUnitIds.has(u.id)
                 ).length;
-                const totalClickable = availableInStock + availableReserved;
-                const isOut = totalClickable === 0;
+                const totalAvailable = availableInStock + availableReserved;
+                const isOut = totalAvailable === 0;
                 const isLow = availableInStock > 0 && availableInStock <= product.lowStockThreshold;
-                const CategoryIcon = product.category === 'accessory' ? Headphones : Smartphone;
+                const inCartCount = cart.filter((c) => c.product.id === product.id).length;
 
                 return (
                   <button
@@ -744,56 +684,149 @@ export function PosView({
                     type="button"
                     onClick={() => handleProductCardClick(product)}
                     disabled={isOut}
-                    className={`group text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden transition-all flex flex-col cursor-pointer ${
+                    className={`group relative min-w-0 text-left rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-800/70 shadow-xs overflow-hidden flex flex-col transition-all ${
                       isOut
-                        ? 'opacity-55 cursor-not-allowed'
-                        : 'hover:border-blue-400 dark:hover:border-blue-500 active:scale-[0.98]'
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:shadow-md hover:border-blue-400/50 active:scale-[0.98] cursor-pointer'
                     }`}
                   >
-                    <div className="aspect-[4/3] w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div className="relative aspect-[4/3] w-full bg-slate-100/80 dark:bg-slate-800/60 overflow-hidden">
                       <ProductImage
                         src={product.imageUrl}
                         alt={product.name}
                         category={product.category}
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
+                      {inCartCount > 0 && (
+                        <span className="absolute top-2 right-2 h-6 min-w-[24px] px-1.5 rounded-full bg-[#22C55E] text-white text-xs font-bold tabular-nums flex items-center justify-center shadow-sm">
+                          {inCartCount}
+                        </span>
+                      )}
                     </div>
-                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
-                          <CategoryIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                          <h3 className="text-sm font-bold line-clamp-1">
-                            {product.name}
-                          </h3>
-                        </div>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {product.storage} · {product.color}
-                        </p>
-                      </div>
 
-                      <div className="pt-1 flex items-end justify-between gap-2">
-                        <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                          {formatLAK(product.sellPrice)}
+                    {/* ONLY essential info: Name, Price, Stock status */}
+                    <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2 min-w-0 w-full">
+                      <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                        {product.name}
+                      </h3>
+
+                      <div className="space-y-1">
+                        <p className="text-sm sm:text-[15px] font-bold tabular-nums whitespace-nowrap text-slate-900 dark:text-white truncate">
+                          {formatConverted(product.sellPrice, displayCurrency)}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                              isOut
+                                ? 'bg-[#EF4444]'
+                                : availableInStock === 0 && availableReserved > 0
+                                ? 'bg-[var(--brand-primary)]'
+                                : isLow
+                                ? 'bg-amber-500'
+                                : 'bg-[#22C55E]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={`truncate ${
+                              isOut
+                                ? 'text-[#EF4444]'
+                                : availableInStock === 0 && availableReserved > 0
+                                ? 'text-[var(--brand-text)]'
+                                : isLow
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {isOut
+                              ? 'ໝົດສະຕັອກ'
+                              : availableReserved > 0
+                              ? `ພ້ອມ ${availableInStock} · ຈອງ ${availableReserved}`
+                              : `ຄົງເຫຼືອ ${availableInStock}`}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            /* 1-Column List View (for long names on mobile) */
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+              {filteredProducts.map((product) => {
+                const availableInStock = inStockUnits.filter(
+                  (u) => u.productId === product.id && !cartUnitIds.has(u.id)
+                ).length;
+                const availableReserved = sellableUnits.filter(
+                  (u) =>
+                    u.productId === product.id &&
+                    u.status === 'reserved' &&
+                    !cartUnitIds.has(u.id)
+                ).length;
+                const totalAvailable = availableInStock + availableReserved;
+                const isOut = totalAvailable === 0;
+                const isLow = availableInStock > 0 && availableInStock <= product.lowStockThreshold;
+                const inCartCount = cart.filter((c) => c.product.id === product.id).length;
+
+                return (
+                  <button
+                    key={product.id}
+                    type="button"
+                    onClick={() => handleProductCardClick(product)}
+                    disabled={isOut}
+                    className={`min-w-0 w-full text-left rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-800/70 shadow-xs p-2.5 flex items-center gap-3 transition-all ${
+                      isOut
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:border-blue-400/50 active:scale-[0.99] cursor-pointer'
+                    }`}
+                  >
+                    <div className="relative h-16 w-16 shrink-0 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 overflow-hidden">
+                      <ProductImage
+                        src={product.imageUrl}
+                        alt={product.name}
+                        category={product.category}
+                        className="w-full h-full object-cover"
+                      />
+                      {inCartCount > 0 && (
+                        <span className="absolute top-1 right-1 h-5 min-w-[20px] px-1 rounded-full bg-[#22C55E] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
+                          {inCartCount}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
+                        {product.name}
+                      </h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold tabular-nums whitespace-nowrap text-slate-900 dark:text-white">
+                          {formatConverted(product.sellPrice, displayCurrency)}
                         </span>
                         <span
-                          className={`text-xs font-bold tabular-nums whitespace-nowrap ${
+                          className={`text-[11px] font-medium tabular-nums whitespace-nowrap ${
                             isOut
                               ? 'text-[#EF4444]'
-                              : availableInStock === 0 && availableReserved > 0
-                              ? 'text-[#3B82F6]'
                               : isLow
-                              ? 'text-yellow-600 dark:text-yellow-400'
+                              ? 'text-amber-600 dark:text-amber-400'
                               : 'text-[#22C55E]'
                           }`}
                         >
-                          {isOut
-                            ? 'ໝົດ (0)'
-                            : availableReserved > 0
-                            ? `${availableInStock} · ຈອງ ${availableReserved}`
-                            : `${availableInStock} ເຄື່ອງ`}
+                          {isOut ? 'ໝົດ' : `ເຫຼືອ ${totalAvailable}`}
                         </span>
                       </div>
                     </div>
+
+                    <span
+                      className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center ${
+                        isOut
+                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                          : 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <Plus className="h-5 w-5" />
+                    </span>
                   </button>
                 );
               })}
@@ -801,38 +834,85 @@ export function PosView({
           )}
         </div>
 
-        {/* RIGHT PANE (Desktop Sticky Split-Screen Cart) */}
-        <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[calc(100vh-5rem)]">
-          {renderCartContent()}
+        {/* RIGHT PANE (Desktop Sticky Checkout Panel) */}
+        <aside className="hidden lg:flex lg:flex-col lg:col-span-5 xl:col-span-4 sticky top-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800/80 shadow-xs overflow-hidden max-h-[calc(100dvh-5rem)]">
+          <PosCheckoutPanel
+            cart={cart}
+            displayCurrency={displayCurrency}
+            onChangeCurrency={setDisplayCurrency}
+            paymentMethod={paymentMethod}
+            onChangePaymentMethod={setPaymentMethod}
+            discountMode={discountMode}
+            onChangeDiscountMode={setDiscountMode}
+            discountValue={discountValue}
+            onChangeDiscountValue={setDiscountValue}
+            customerName={customerName}
+            onChangeCustomerName={setCustomerName}
+            note={note}
+            onChangeNote={setNote}
+            isOwnerMode={isOwnerMode}
+            isSubmitting={isSubmitting}
+            onClearCart={() => {
+              setCart([]);
+              setDiscountValue('');
+            }}
+            onRemoveCartItem={removeCartItem}
+            onIncrementProduct={handleIncrementProduct}
+            onDecrementProduct={handleDecrementProduct}
+            canIncrementProduct={canIncrementProduct}
+            onCheckout={handleCheckout}
+          />
         </aside>
       </div>
 
-      {/* Mobile Floating Cart Trigger Bar */}
+      {/* BOTTOM ZONE (Mobile Sticky Cart Summary Bar) */}
       {cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-[70px] left-4 right-4 z-30">
-          <button
-            type="button"
-            onClick={() => setMobileCartOpen(true)}
-            className="w-full min-h-[52px] px-4 rounded-2xl bg-[#22C55E] text-white shadow-lg shadow-green-500/20 flex items-center justify-between font-semibold text-sm active:scale-[0.99] transition-transform cursor-pointer"
-          >
-            <span className="flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4" />
-              ກະຕ່າຂາຍ ({totals.count} ເຄື່ອງ)
-            </span>
-            <span className="tabular-nums font-bold">{formatLAK(totals.revenue)}</span>
-          </button>
+        <div className="lg:hidden fixed bottom-[calc(4.5rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] left-3 right-3 z-30">
+          <div className="rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white shadow-xl shadow-slate-950/25 px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+            <div className="min-w-0 flex items-center gap-2 sm:gap-2.5">
+              <div className="relative h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-white/12 flex items-center justify-center">
+                <ShoppingBag className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                <span className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 rounded-full bg-[#22C55E] text-[11px] font-bold tabular-nums flex items-center justify-center">
+                  {summary.count}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-slate-300 leading-tight truncate">
+                  {summary.count} ລາຍການ
+                </p>
+                <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap leading-tight truncate">
+                  {formatConverted(summary.balanceDue, displayCurrency)}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(true)}
+              className="min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#22C55E] hover:bg-green-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 active:scale-[0.97] transition-all cursor-pointer"
+            >
+              <span>
+                <span className="hidden min-[420px]:inline">ເບິ່ງກະຕ່າ / </span>ຊຳລະ
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Mobile Cart Sheet Drawer */}
+      {/* Full-Height Mobile Bottom Sheet Checkout Drawer */}
       {mobileCartOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex items-end bg-slate-950/60 backdrop-blur-sm"
+          className="lg:hidden fixed inset-0 z-50 flex items-end bg-slate-950/60 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
+          aria-label="ກະຕ່າ ແລະ ຊຳລະເງິນ"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileCartOpen(false);
+          }}
         >
-          <div className="w-full max-h-[86vh] rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-center pt-3 pb-1">
+          <div className="w-full h-[94dvh] rounded-t-3xl bg-white dark:bg-slate-900 flex flex-col overflow-hidden shadow-2xl">
+            <div className="shrink-0 flex items-center justify-center pt-2.5 pb-1">
               <button
                 type="button"
                 onClick={() => setMobileCartOpen(false)}
@@ -840,23 +920,55 @@ export function PosView({
                 aria-label="ປິດກະຕ່າ"
               />
             </div>
-            <div className="flex-1 overflow-hidden">{renderCartContent()}</div>
+            <div className="flex-1 min-h-0">
+              <PosCheckoutPanel
+                cart={cart}
+                displayCurrency={displayCurrency}
+                onChangeCurrency={setDisplayCurrency}
+                paymentMethod={paymentMethod}
+                onChangePaymentMethod={setPaymentMethod}
+                discountMode={discountMode}
+                onChangeDiscountMode={setDiscountMode}
+                discountValue={discountValue}
+                onChangeDiscountValue={setDiscountValue}
+                customerName={customerName}
+                onChangeCustomerName={setCustomerName}
+                note={note}
+                onChangeNote={setNote}
+                isOwnerMode={isOwnerMode}
+                isSubmitting={isSubmitting}
+                showCloseButton
+                onClose={() => setMobileCartOpen(false)}
+                onClearCart={() => {
+                  setCart([]);
+                  setDiscountValue('');
+                }}
+                onRemoveCartItem={removeCartItem}
+                onIncrementProduct={handleIncrementProduct}
+                onDecrementProduct={handleDecrementProduct}
+                canIncrementProduct={canIncrementProduct}
+                onCheckout={handleCheckout}
+              />
+            </div>
           </div>
         </div>
       )}
 
-      {/* IMEI Unit Picker Modal (when clicking a phone with multiple in-stock IMEIs) */}
+      {/* IMEI Unit Picker Sheet (when a model has multiple available IMEIs) */}
       {unitPickerProduct && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setUnitPickerProduct(null);
+          }}
         >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 overflow-hidden max-h-[85dvh] flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/70 dark:border-slate-800">
               <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
-                  ເລືອກເລກ IMEI ທີ່ຈະຂາຍ
+                  ເລືອກເລກ IMEI
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {unitPickerProduct.name} · {unitPickerProduct.storage} · {unitPickerProduct.color}
@@ -865,17 +977,15 @@ export function PosView({
               <button
                 type="button"
                 onClick={() => setUnitPickerProduct(null)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="ປິດ"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-4 max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="p-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
               {sellableUnits
-                .filter(
-                  (u) =>
-                    u.productId === unitPickerProduct.id && !cartUnitIds.has(u.id)
-                )
+                .filter((u) => u.productId === unitPickerProduct.id && !cartUnitIds.has(u.id))
                 .map((unit) => (
                   <button
                     key={unit.id}
@@ -889,26 +999,26 @@ export function PosView({
                       });
                       setUnitPickerProduct(null);
                     }}
-                    className="w-full py-3 px-2 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-lg transition-colors cursor-pointer"
+                    className="w-full min-h-[56px] py-3 px-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-xl transition-colors cursor-pointer"
                   >
                     <div className="text-left min-w-0">
-                      <span className="font-mono-num text-sm font-medium text-slate-900 dark:text-slate-100 block">
+                      <span className="font-mono-num text-sm font-semibold text-slate-900 dark:text-slate-100 block break-all">
                         {unit.imei}
                       </span>
                       {unit.status === 'reserved' && (
-                        <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                        <span className="text-xs font-medium text-[var(--brand-text)]">
                           ຈອງໂດຍ {unit.reservedBy || 'ລູກຄ້າ'} · ມັດຈຳ{' '}
                           {formatLAK(unit.depositAmount || 0)}
                         </span>
                       )}
                       {unit.conditionType === 'used_trade_in' && (
-                        <span className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 block">
+                        <span className="text-xs font-medium text-orange-600 dark:text-orange-400 block">
                           ມືສອງ · ແບັດ {unit.batteryHealth ?? '--'}%
                         </span>
                       )}
                     </div>
-                    <span className="text-xs font-semibold tabular-nums text-green-600 dark:text-green-400 shrink-0">
-                      {formatLAK(unit.sellPrice)}
+                    <span className="text-sm font-bold tabular-nums whitespace-nowrap text-[#22C55E] shrink-0">
+                      {formatConverted(unit.sellPrice, displayCurrency)}
                     </span>
                   </button>
                 ))}
@@ -917,40 +1027,41 @@ export function PosView({
         </div>
       )}
 
-      {/* Completed Sale Receipt Modal with Instant Warranty Certificate (PNG/PDF) Buttons */}
+      {/* Completed Sale Receipt Modal */}
       {completedReceipt && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-6 space-y-5 max-h-[90dvh] overflow-y-auto shadow-2xl">
             <div className="text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-green-500/15 text-[#22C55E]">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-green-500/12 text-[#22C55E]">
                 <Receipt className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                ບັນທຶກການຂາຍສຳເລັດ!
+                ບັນທຶກການຂາຍສຳເລັດ
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {settings.shopName} · {completedReceipt.dateStr}
               </p>
             </div>
 
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 text-sm">
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4 space-y-2.5 text-sm">
               <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>ລູກຄ້າ</span>
-                <span className="font-medium text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
                   {completedReceipt.customerName}
                 </span>
               </div>
               <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span>ຊ່ອງທາງຊຳລະ</span>
-                <span className="font-medium text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
                   {getPaymentMethodLabel(completedReceipt.paymentMethod)}
                 </span>
               </div>
-              <div className="border-t border-slate-200 dark:border-slate-700 pt-2.5 space-y-2">
+
+              <div className="border-t border-slate-200/70 dark:border-slate-700/70 pt-2.5 space-y-2">
                 {completedReceipt.soldUnits.length > 0 ? (
                   completedReceipt.soldUnits.map(({ unit, product }, i) => (
                     <div
@@ -970,7 +1081,7 @@ export function PosView({
                             invoiceId: completedReceipt.txId,
                           })
                         }
-                        className="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/15 text-[#3B82F6] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="shrink-0 min-h-[36px] px-2.5 rounded-xl bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-hover)] text-[var(--brand-text)] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <FileBadge2 className="h-3.5 w-3.5" />
                         ໃບປະກັນ
@@ -986,29 +1097,47 @@ export function PosView({
                 )}
               </div>
 
+              {completedReceipt.discountLak > 0 && (
+                <div className="border-t border-slate-200/70 dark:border-slate-700/70 pt-2 flex justify-between text-xs text-orange-600 dark:text-orange-400">
+                  <span>ສ່ວນຫຼຸດ</span>
+                  <span className="font-semibold tabular-nums whitespace-nowrap">
+                    -{formatLAK(completedReceipt.discountLak)}
+                  </span>
+                </div>
+              )}
+
               {completedReceipt.depositDeducted > 0 && (
-                <div className="border-t border-slate-200 dark:border-slate-700 pt-2 flex justify-between text-xs text-blue-600 dark:text-blue-400">
-                  <span>ຫັກເງິນມັດຈຳແລ້ວ</span>
-                  <span className="font-bold tabular-nums">
+                <div className="flex justify-between text-xs text-[var(--brand-text)]">
+                  <span>ຫັກເງິນມັດຈຳ</span>
+                  <span className="font-semibold tabular-nums whitespace-nowrap">
                     -{formatLAK(completedReceipt.depositDeducted)}
                   </span>
                 </div>
               )}
 
-              <div className="border-t border-slate-200 dark:border-slate-700 pt-2.5 flex justify-between items-baseline">
-                <span className="text-xs font-medium text-slate-500">
+              <div className="border-t border-slate-200/70 dark:border-slate-700/70 pt-2.5 flex justify-between items-baseline">
+                <span className="text-xs font-semibold text-slate-500">
                   {completedReceipt.depositDeducted > 0 ? 'ຍອດຊຳລະຕົວຈິງ' : 'ຍອດລວມ'}
                 </span>
-                <span className="text-lg font-bold tabular-nums text-[#22C55E]">
+                <span className="text-xl font-bold tabular-nums whitespace-nowrap text-[#22C55E]">
                   {formatLAK(completedReceipt.balancePaid)}
                 </span>
               </div>
+
+              {completedReceipt.changeLak > 0 && (
+                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>ເງິນທອນ</span>
+                  <span className="font-bold tabular-nums whitespace-nowrap text-slate-900 dark:text-slate-100">
+                    {formatLAK(completedReceipt.changeLak)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <button
               type="button"
               onClick={() => setCompletedReceipt(null)}
-              className="w-full min-h-[44px] rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              className="w-full min-h-[48px] rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:opacity-90 transition-opacity cursor-pointer"
             >
               ສຳເລັດ · ຂາຍລາຍການຕໍ່ໄປ
             </button>

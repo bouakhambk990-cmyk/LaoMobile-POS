@@ -376,18 +376,18 @@ export function TradeInModal({
       aria-modal="true"
       aria-label="ຮັບຊື້ເຄື່ອງມືສອງ ແລະ Trade-in"
     >
-      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/12 text-[#3B82F6]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-text)]">
               <Repeat className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 ຮັບຊື້ເຄື່ອງມືສອງ / Trade-in
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 ບັນທຶກ Battery Health, ສະພາບເຄື່ອງ, ຮູບຖ່າຍ ແລະ ຂໍ້ມູນຜູ້ຂາຍ
               </p>
             </div>
@@ -395,13 +395,13 @@ export function TradeInModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-4">
           {/* Existing vs New Model Switch */}
           {products.length > 0 && (
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
@@ -478,7 +478,7 @@ export function TradeInModal({
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                     ຄວາມຈຸ
@@ -544,14 +544,14 @@ export function TradeInModal({
                 value={imei}
                 onChange={(e) => setImei(e.target.value)}
                 placeholder="ປ້ອນ ຫຼື ສະແກນເລກ IMEI 15 ຫຼັກ..."
-                className="flex-1 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 text-sm font-mono-num text-slate-900 dark:text-slate-100"
+                className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 text-sm font-mono-num text-slate-900 dark:text-slate-100"
               />
               <button
                 type="button"
                 onClick={() => setScannerOpen(true)}
-                className="min-h-[44px] px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] px-3.5 sm:px-4 shrink-0 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <ScanBarcode className="h-4 w-4" />
+                <ScanBarcode className="h-4 w-4 shrink-0" />
                 ສະແກນ
               </button>
             </div>
@@ -564,7 +564,7 @@ export function TradeInModal({
               ກວດສະພາບເຄື່ອງ & ຖ່າຍຮູບຕົວຈິງ
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                   ສຸຂະພາບແບັດ (Battery Health %)
@@ -605,7 +605,7 @@ export function TradeInModal({
                     onClick={() => setConditionGrade(g.id)}
                     className={`min-h-[38px] px-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                       conditionGrade === g.id
-                        ? 'bg-[#3B82F6] text-white border-[#3B82F6]'
+                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
                         : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                     }`}
                   >
@@ -669,7 +669,7 @@ export function TradeInModal({
                   onClick={() => fileInputRef.current?.click()}
                   className="w-full min-h-[44px] rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Camera className="h-4 w-4 text-[#3B82F6]" />
+                  <Camera className="h-4 w-4 text-[var(--brand-text)]" />
                   ຖ່າຍຮູບ / ເລືອກຮູບເຄື່ອງຕົວຈິງ (ທາງເລືອກ)
                 </button>
               )}
@@ -707,7 +707,7 @@ export function TradeInModal({
           {/* Seller Information */}
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
             <p className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <UserCheck className="h-4 w-4 text-[#3B82F6]" />
+              <UserCheck className="h-4 w-4 text-[var(--brand-text)]" />
               ຂໍ້ມູນຜູ້ຂາຍ / ລູກຄ້າ Trade-in
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -1,21 +1,125 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Brand palette extracted from the ໃຫຍ່ໂມບາຍ circular logo:
+   - Primary Navy:   #112B49 / #122D4A (deep circle & outer ring)
+   - Ocean Teal:     #1A4F6D / #297291 (mid circuit glow)
+   - Circuit Cyan:   #54ADC6 (5G / Wi-Fi / inner halo highlight)
+   - Metallic Gold:  #E3B85B / #D7A265 (outer gold rim & lettering)
+   - Ribbon Crimson: #A5282F (MOBILE SHOP ribbon banner)
+*/
+@theme {
+  --color-brand-navy: #112B49;
+  --color-brand-navy-deep: #0A1624;
+  --color-brand-teal: #297291;
+  --color-brand-teal-deep: #1A4F6D;
+  --color-brand-cyan: #54ADC6;
+  --color-brand-gold: #E3B85B;
+  --color-brand-gold-deep: #A87620;
+  --color-brand-ribbon: #A5282F;
+
+  /* Remap blue scale to the logo's Navy -> Teal -> Circuit Cyan ramp */
+  --color-blue-50: #EEF6F9;
+  --color-blue-100: #D6EAF0;
+  --color-blue-200: #B0D5E2;
+  --color-blue-300: #7EBCCE;
+  --color-blue-400: #54ADC6;
+  --color-blue-500: #297291;
+  --color-blue-600: #1A4F6D;
+  --color-blue-700: #122D4A;
+  --color-blue-800: #0E233A;
+  --color-blue-900: #0B1B2E;
+  --color-blue-950: #071220;
+
+  /* Cool navy-tinted neutrals matching #112B49 */
+  --color-slate-50: #F4F7FA;
+  --color-slate-100: #E9EFF5;
+  --color-slate-200: #D4DFE9;
+  --color-slate-300: #B4C4D4;
+  --color-slate-400: #7E96AE;
+  --color-slate-500: #506882;
+  --color-slate-600: #38506A;
+  --color-slate-700: #233A54;
+  --color-slate-800: #182E47;
+  --color-slate-900: #112236;
+  --color-slate-950: #0A1624;
+}
+
 @layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
   :root {
-    --font-sans: 'Roboto', 'Phetsarath OT', 'Phetsarath', 'Noto Sans Lao', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Phetsarath', 'Phetsarath OT', 'Noto Sans Lao', 'Roboto', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', 'Roboto', ui-monospace, monospace;
+
+    /* Semantic brand theme tokens (Light Mode) */
+    --brand-bg: #F4F7FA;
+    --brand-surface: #FFFFFF;
+    --brand-surface-muted: #E9EFF5;
+    --brand-border: #D4DFE9;
+    --brand-ink: #0F2238;
+    --brand-ink-muted: #506882;
+
+    --brand-primary: #1A4F6D;        /* 8.9:1 contrast with white text */
+    --brand-primary-hover: #122D4A;  /* 14.1:1 contrast with white text */
+    --brand-text: #1A4F6D;           /* 8.9:1 on white */
+    --brand-soft: rgba(41, 114, 145, 0.11);
+    --brand-soft-hover: rgba(41, 114, 145, 0.17);
+    --brand-ring: rgba(41, 114, 145, 0.35);
+
+    --brand-gold: #D7A265;
+    --brand-gold-text: #946514;      /* 5.1:1 on white for readable gold labels */
+    --brand-gold-soft: rgba(215, 162, 101, 0.16);
+    --brand-ribbon: #A5282F;
+  }
+
+  .dark {
+    /* Semantic brand theme tokens (Dark Mode) */
+    --brand-bg: #0A1624;
+    --brand-surface: #112236;
+    --brand-surface-muted: #182E47;
+    --brand-border: #1F3A58;
+    --brand-ink: #EDF3F8;
+    --brand-ink-muted: #98B0C7;
+
+    --brand-primary: #297291;        /* 5.5:1 contrast with white text */
+    --brand-primary-hover: #3688AB;  /* crisp interactive hover */
+    --brand-text: #54ADC6;           /* 7.6:1 contrast on #112236 */
+    --brand-soft: rgba(84, 173, 198, 0.14);
+    --brand-soft-hover: rgba(84, 173, 198, 0.22);
+    --brand-ring: rgba(84, 173, 198, 0.42);
+
+    --brand-gold: #E3B85B;
+    --brand-gold-text: #E3B85B;      /* 9.6:1 contrast on #112236 */
+    --brand-gold-soft: rgba(227, 184, 91, 0.14);
+    --brand-ribbon: #DF646A;
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
   }
 
   body {
     font-family: var(--font-sans);
     line-height: 1.6;
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+    position: relative;
+  }
+
+  #root {
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+    min-height: 100dvh;
   }
 }
 
@@ -40,8 +144,34 @@
   animation: shake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.px-safe {
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+
+.pb-mobile-nav {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+.pb-mobile-nav-cart {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+}
+
+.scroll-x-touch {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.scroll-x-touch::-webkit-scrollbar {
+  display: none;
 }
 
 @media print {
@@ -52,7 +182,7 @@
 
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #0f2238 !important;
   }
 
   .no-print {

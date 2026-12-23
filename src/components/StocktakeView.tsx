@@ -187,11 +187,11 @@ export function StocktakeView({
   return (
     <div className="space-y-5">
       {/* Scanner & Control Bar */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-[#3B82F6]" />
+              <ClipboardCheck className="h-5 w-5 text-[var(--brand-text)]" />
               ໂໝດກວດນັບສະຕັອກຕົວຈິງ (Stocktake)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -212,7 +212,7 @@ export function StocktakeView({
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <ScanBarcode className="h-4 w-4" />
               ເປີດກ້ອງສະແກນຕໍ່ເນື່ອງ
@@ -239,7 +239,7 @@ export function StocktakeView({
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
             placeholder="ຍິງບາໂຄດ ຫຼື ພິມເລກ IMEI ແລ້ວກົດ Enter ເພື່ອກວດນັບ..."
-            className="flex-1 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 sm:px-3.5 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             type="submit"
@@ -287,53 +287,53 @@ export function StocktakeView({
       </div>
 
       {/* 3 Reconciliation Metric Cards */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setActiveFilter('matched')}
-          className={`rounded-2xl p-4 border text-left transition-colors cursor-pointer ${
+          className={`min-w-0 rounded-2xl p-2.5 sm:p-4 border text-left transition-colors cursor-pointer ${
             activeFilter === 'matched'
               ? 'bg-green-500/10 border-[#22C55E]'
               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
           }`}
         >
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">ກົງກັນ (Matched)</p>
-          <p className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#22C55E]">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">ກົງກັນ (Matched)</p>
+          <p className="mt-1 text-xl sm:text-3xl font-bold tabular-nums text-[#22C55E]">
             {matchedUnits.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">ພົບຕົວຈິງກົງກັບລະບົບ</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 leading-tight">ພົບຕົວຈິງກົງກັບລະບົບ</p>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveFilter('missing')}
-          className={`rounded-2xl p-4 border text-left transition-colors cursor-pointer ${
+          className={`min-w-0 rounded-2xl p-2.5 sm:p-4 border text-left transition-colors cursor-pointer ${
             activeFilter === 'missing'
               ? 'bg-red-500/10 border-[#EF4444]'
               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
           }`}
         >
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">ຂາດ (Missing)</p>
-          <p className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#EF4444]">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">ຂາດ (Missing)</p>
+          <p className="mt-1 text-xl sm:text-3xl font-bold tabular-nums text-[#EF4444]">
             {missingUnits.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">ຍັງບໍ່ທັນໄດ້ສະແກນ</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 leading-tight">ຍັງບໍ່ທັນໄດ້ສະແກນ</p>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveFilter('surplus')}
-          className={`rounded-2xl p-4 border text-left transition-colors cursor-pointer ${
+          className={`min-w-0 rounded-2xl p-2.5 sm:p-4 border text-left transition-colors cursor-pointer ${
             activeFilter === 'surplus'
               ? 'bg-orange-500/10 border-[#F97316]'
               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
           }`}
         >
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">ເກີນ (Surplus)</p>
-          <p className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#F97316]">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">ເກີນ (Surplus)</p>
+          <p className="mt-1 text-xl sm:text-3xl font-bold tabular-nums text-[#F97316]">
             {surplusItems.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">ບໍ່ຢູ່ໃນຍອດພ້ອມຂາຍ</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 leading-tight">ບໍ່ຢູ່ໃນຍອດພ້ອມຂາຍ</p>
         </button>
       </div>
 
@@ -357,14 +357,14 @@ export function StocktakeView({
               </p>
             ) : (
               matchedUnits.map((u) => (
-                <div key={u.id} className="px-5 py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100">
+                <div key={u.id} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 break-all">
                       {u.imei}
                     </p>
-                    <p className="text-xs text-slate-500">{u.productName}</p>
+                    <p className="text-xs text-slate-500 truncate">{u.productName}</p>
                   </div>
-                  <span className="text-xs font-bold text-[#22C55E]">ກົງກັນ ✓</span>
+                  <span className="text-xs font-bold text-[#22C55E] shrink-0 whitespace-nowrap">ກົງກັນ ✓</span>
                 </div>
               ))
             ))}
@@ -376,19 +376,19 @@ export function StocktakeView({
               </p>
             ) : (
               missingUnits.map((u) => (
-                <div key={u.id} className="px-5 py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100">
+                <div key={u.id} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 break-all">
                       {u.imei}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 truncate">
                       {u.productName} · {getImeiStatusMeta(u.status).label}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => recordScannedCode(u.imei)}
-                    className="min-h-[34px] px-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-green-500/15 hover:text-[#22C55E] text-xs font-semibold transition-colors cursor-pointer"
+                    className="min-h-[34px] px-2.5 sm:px-3 shrink-0 whitespace-nowrap rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-green-500/15 hover:text-[#22C55E] text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer"
                   >
                     ຢືນຢັນພົບແລ້ວ
                   </button>
@@ -403,10 +403,10 @@ export function StocktakeView({
               </p>
             ) : (
               surplusItems.map((item) => (
-                <div key={item.imei} className="px-5 py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-mono-num font-bold text-[#F97316]">{item.imei}</p>
-                    <p className="text-xs text-slate-500">
+                <div key={item.imei} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-mono-num font-bold text-[#F97316] break-all">{item.imei}</p>
+                    <p className="text-xs text-slate-500 break-words">
                       {item.existingUnit
                         ? `${item.existingUnit.productName} · ສະຖານະໃນລະບົບ: ${
                             getImeiStatusMeta(item.existingUnit.status).label
@@ -417,7 +417,7 @@ export function StocktakeView({
                   <button
                     type="button"
                     onClick={() => removeSurplus(item.imei)}
-                    className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
+                    className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
                     aria-label="ລຶບອອກ"
                   >
                     <Trash2 className="h-4 w-4" />

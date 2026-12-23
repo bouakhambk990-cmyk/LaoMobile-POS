@@ -330,17 +330,17 @@ export function StockAdjustmentModal({
       aria-modal="true"
       aria-label="ປັບຍອດສະຕັອກ"
     >
-      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-500/15 text-yellow-600 dark:text-yellow-400">
               <ClipboardEdit className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 ປັບຍອດສະຕັອກ (Stock Adjustment)
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 ບັນທຶກເຫດຜົນ ແລະ ປະຫວັດ Audit Log ອັດຕະໂນມັດ
               </p>
             </div>
@@ -348,13 +348,13 @@ export function StockAdjustmentModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 pb-safe sm:pb-5 overflow-y-auto space-y-4">
           {/* Product Selector */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
@@ -378,41 +378,41 @@ export function StockAdjustmentModal({
           </div>
 
           {/* Mode Tabs */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setAdjustType('status')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[40px] min-w-0 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight transition-colors cursor-pointer ${
                 adjustType === 'status'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              ປ່ຽນສະຖານະ IMEI
+              ປ່ຽນສະຖານະ
             </button>
             <button
               type="button"
               onClick={() => setAdjustType('add')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+              className={`min-h-[40px] min-w-0 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                 adjustType === 'add'
                   ? 'bg-white dark:bg-slate-900 text-[#22C55E] shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              <PlusCircle className="h-3.5 w-3.5" />
-              ເພີ່ມຍອດ
+              <PlusCircle className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">ເພີ່ມຍອດ</span>
             </button>
             <button
               type="button"
               onClick={() => setAdjustType('remove')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+              className={`min-h-[40px] min-w-0 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                 adjustType === 'remove'
                   ? 'bg-white dark:bg-slate-900 text-[#EF4444] shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              <MinusCircle className="h-3.5 w-3.5" />
-              ຕັດຍອດອອກ
+              <MinusCircle className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">ຕັດຍອດອອກ</span>
             </button>
           </div>
 
@@ -475,7 +475,7 @@ export function StockAdjustmentModal({
 
           {adjustType === 'add' && (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   IMEI ທີ່ເພີ່ມເຂົ້າ ({addedImeis.length})
                 </label>
@@ -490,7 +490,7 @@ export function StockAdjustmentModal({
                   <button
                     type="button"
                     onClick={() => setScannerOpen(true)}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-[#3B82F6] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-[var(--brand-primary)] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <ScanBarcode className="h-3.5 w-3.5" />
                     ສະແກນ
@@ -503,7 +503,7 @@ export function StockAdjustmentModal({
                   value={imeiDraft}
                   onChange={(e) => setImeiDraft(e.target.value)}
                   placeholder="ພິມເລກ IMEI ທີ່ພົບເກີນ / ເພີ່ມໃໝ່..."
-                  className="flex-1 min-h-[42px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans"
+                  className="flex-1 min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans"
                 />
                 <button
                   type="button"

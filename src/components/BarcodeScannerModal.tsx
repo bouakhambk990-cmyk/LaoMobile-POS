@@ -42,7 +42,7 @@ export function BarcodeScannerModal({
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastCodeRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
-  const containerId = 'laomobile-barcode-reader';
+  const containerId = 'yaimobile-barcode-reader';
 
   const handleDetectedCode = (rawCode: string) => {
     const cleaned = rawCode.trim().replace(/\s+/g, '');
@@ -310,7 +310,7 @@ export function BarcodeScannerModal({
               </div>
               <button
                 type="submit"
-                className="min-h-[44px] px-4 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-blue-500 hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 ຢືນຢັນ
               </button>
@@ -363,7 +363,7 @@ export function BarcodeScannerModal({
               <button
                 type="button"
                 onClick={() => handleDetectedCode(generateSampleImei())}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-[var(--brand-text)] hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 ສ້າງ IMEI ທົດສອບ
